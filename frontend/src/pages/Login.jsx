@@ -1,26 +1,55 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import api from "../services/api";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import api, { extractApiError } from "../services/api";
+import { useAuth } from "../context/useAuth";
+import { validateEmail } from "../utils/healthMetrics";
+import {
+  AlertTriangleIcon,
+  EyeIcon,
+  EyeOffIcon,
+  MedicalCrossIcon,
+} from "../components/Icons";
 
 function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { isAuthenticated, loginWithToken, sessionMessage, clearSessionMessage } =
+    useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
+  const [fieldErrors, setFieldErrors] = useState({});
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  if (isAuthenticated) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  const fromPath = location.state?.from?.pathname || "/dashboard";
+
+  const validateForm = () => {
+    const errors = {};
+    const emailErr = validateEmail(email);
+    if (emailErr) errors.email = emailErr;
+    if (!password) errors.password = "Password is required.";
+    setFieldErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
   const handleLogin = async (e) => {
     e.preventDefault();
-
     setError("");
-    setLoading(true);
+    clearSessionMessage();
 
+    if (!validateForm()) return;
+
+    setLoading(true);
     try {
       const formData = new URLSearchParams();
-
-      formData.append("username", email);
+      formData.append("username", email.trim().toLowerCase());
       formData.append("password", password);
 
       const response = await api.post("/login", formData, {
@@ -29,13 +58,14 @@ function Login() {
         },
       });
 
-      localStorage.setItem("token", response.data.access_token);
-
-      navigate("/dashboard");
+      loginWithToken(response.data.access_token);
+      navigate(fromPath, { replace: true });
     } catch (err) {
       setError(
-        err.response?.data?.detail ||
-          "Login failed. Please check your email and password."
+        extractApiError(
+          err,
+          "Login failed. Please verify your email and password."
+        )
       );
     } finally {
       setLoading(false);
@@ -45,47 +75,76 @@ function Login() {
   return (
     <div className="auth-page">
       <div className="auth-card">
-
         <div className="auth-header">
-          <div className="auth-icon">✚</div>
-
+          <div className="auth-icon">
+            <MedicalCrossIcon size={24} />
+          </div>
           <h1>Welcome Back</h1>
-
-          <p>
-            Login to your MediPredict AI account
-          </p>
+          <p>Sign in to access your MediPredict AI health workspace</p>
         </div>
 
-        <form className="auth-form" onSubmit={handleLogin}>
+        {sessionMessage && !error && (
+          <div className="auth-warning" role="status">
+            <AlertTriangleIcon size={16} />
+            <span>{sessionMessage}</span>
+          </div>
+        )}
 
+        <form className="auth-form" onSubmit={handleLogin} noValidate>
           <div className="form-group">
             <label htmlFor="email">Email Address</label>
-
             <input
               id="email"
               type="email"
-              placeholder="Enter your email"
+              autoComplete="email"
+              placeholder="name@example.com"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
+              className={fieldErrors.email ? "input-invalid" : ""}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (fieldErrors.email) {
+                  setFieldErrors((prev) => ({ ...prev, email: "" }));
+                }
+              }}
             />
+            {fieldErrors.email && (
+              <span className="field-error">{fieldErrors.email}</span>
+            )}
           </div>
 
           <div className="form-group">
             <label htmlFor="password">Password</label>
-
-            <input
-              id="password"
-              type="password"
-              placeholder="Enter your password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
+            <div className="password-input-wrap">
+              <input
+                id="password"
+                type={showPassword ? "text" : "password"}
+                autoComplete="current-password"
+                placeholder="Enter your password"
+                value={password}
+                className={fieldErrors.password ? "input-invalid" : ""}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (fieldErrors.password) {
+                    setFieldErrors((prev) => ({ ...prev, password: "" }));
+                  }
+                }}
+              />
+              <button
+                type="button"
+                className="password-toggle-btn"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? <EyeOffIcon size={17} /> : <EyeIcon size={17} />}
+              </button>
+            </div>
+            {fieldErrors.password && (
+              <span className="field-error">{fieldErrors.password}</span>
+            )}
           </div>
 
           {error && (
-            <div className="auth-error">
+            <div className="auth-error" role="alert">
               {error}
             </div>
           )}
@@ -95,18 +154,23 @@ function Login() {
             className="auth-submit-btn"
             disabled={loading}
           >
-            {loading ? "Logging in..." : "Login"}
+            {loading ? (
+              <>
+                <span className="button-spinner" />
+                <span>Signing in...</span>
+              </>
+            ) : (
+              "Sign In"
+            )}
           </button>
-
         </form>
 
         <div className="auth-footer">
           <p>
-            Don't have an account?{" "}
-            <Link to="/signup">Create an account</Link>
+            Don&apos;t have an account?{" "}
+            <Link to="/signup">Create a free account</Link>
           </p>
         </div>
-
       </div>
     </div>
   );

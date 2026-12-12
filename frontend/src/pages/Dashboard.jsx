@@ -1,200 +1,325 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import api from "../services/api";
+import api, { extractApiError } from "../services/api";
+import { useAuth } from "../context/useAuth";
+import {
+  classifyBloodPressure,
+  classifyBmi,
+  classifyGlucose,
+  hasValidConfidence,
+} from "../utils/healthMetrics";
+import {
+  ActivityPulseIcon,
+  ArrowRightIcon,
+  BrainSparkIcon,
+  ChartHistoryIcon,
+  InfoCircleIcon,
+  RefreshIcon,
+  ShieldCheckIcon,
+  StethoscopeIcon,
+  UserProfileIcon,
+} from "../components/Icons";
 
 function Dashboard() {
-  const [user, setUser] = useState(null);
+  const { user: contextUser } = useAuth();
+  const [user, setUser] = useState(contextUser);
+  const [predictions, setPredictions] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    const getUserData = async () => {
-      try {
-        const response = await api.get("/me");
-        setUser(response.data);
-      } catch (err) {
-        setError("Unable to load user information.");
-        console.error(err);
-      }
-    };
-
-    getUserData();
+  const loadDashboard = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const [meRes, historyRes] = await Promise.all([
+        api.get("/me"),
+        api.get("/history"),
+      ]);
+      setUser(meRes.data);
+      const list = Array.isArray(historyRes.data) ? historyRes.data : [];
+      setPredictions([...list].sort((a, b) => b.id - a.id));
+    } catch (err) {
+      setError(extractApiError(err, "Unable to load dashboard data."));
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    loadDashboard();
+  }, [loadDashboard]);
+
+  if (loading) {
+    return (
+      <div className="page-shell">
+        <div className="state-card">
+          <div className="state-icon pulse">
+            <ActivityPulseIcon size={28} />
+          </div>
+          <h2>Loading Dashboard...</h2>
+          <p>Fetching your profile and health prediction summary.</p>
+        </div>
+      </div>
+    );
+  }
 
   if (error) {
     return (
-      <div className="dashboard-page">
-        <div className="dashboard-error">
-          <h2>Dashboard</h2>
+      <div className="page-shell">
+        <div className="state-card error">
+          <div className="state-icon error">!</div>
+          <h2>Unable to Load Dashboard</h2>
           <p>{error}</p>
+          <div className="state-actions">
+            <button type="button" className="primary-btn" onClick={loadDashboard}>
+              <RefreshIcon size={16} />
+              <span>Try Again</span>
+            </button>
+          </div>
         </div>
       </div>
     );
   }
 
-  if (!user) {
-    return (
-      <div className="dashboard-page">
-        <div className="dashboard-loading">
-          <div className="loading-icon">✚</div>
-          <h2>Loading Dashboard...</h2>
-          <p>Please wait while we load your profile.</p>
-        </div>
-      </div>
-    );
-  }
+  const latest = predictions[0] || null;
+  const recentList = predictions.slice(0, 4);
+  const userInitial = user?.full_name?.trim()?.charAt(0).toUpperCase() || "U";
 
   return (
     <div className="dashboard-page">
-
-      {/* Dashboard Header */}
-      <section className="dashboard-header">
-        <div>
-          <span className="dashboard-label">
-            MEDIPREDICT AI
-          </span>
-
-          <h1>
-            Welcome, {user.full_name}! 👋
-          </h1>
-
+      {/* Header */}
+      <section className="page-hero-card">
+        <div className="page-hero-text">
+          <span className="eyebrow">PATIENT ANALYTICS WORKSPACE</span>
+          <h1>Welcome back, {user?.full_name}</h1>
           <p>
-            Manage your health predictions and healthcare insights
-            from your dashboard.
+            Review your recent AI health screenings, vital trends, and launch a
+            new health risk evaluation anytime.
           </p>
         </div>
 
-        <div className="user-avatar">
-          {user.full_name?.charAt(0).toUpperCase()}
+        <div className="hero-user-badge">
+          <div className="user-avatar">{userInitial}</div>
+          <Link to="/predict" className="primary-btn">
+            <BrainSparkIcon size={17} />
+            <span>New Prediction</span>
+          </Link>
         </div>
       </section>
 
-      {/* Stats */}
+      {/* Live Metrics Strip */}
       <section className="dashboard-stats">
-
-        <div className="stat-card">
-          <div className="stat-icon">🤖</div>
-
-          <div>
-            <h3>AI Predictions</h3>
-            <p>Health analysis powered by AI</p>
+        <article className="stat-card">
+          <div className="stat-icon teal">
+            <ChartHistoryIcon size={22} />
           </div>
-        </div>
-
-        <div className="stat-card">
-          <div className="stat-icon">📊</div>
-
           <div>
-            <h3>Prediction History</h3>
-            <p>Review your previous results</p>
+            <span className="stat-label">Total Screenings</span>
+            <strong className="stat-value">{predictions.length}</strong>
+            <small className="stat-sub">Saved to your account</small>
           </div>
-        </div>
+        </article>
 
-        <div className="stat-card">
-          <div className="stat-icon">🔒</div>
-
+        <article className="stat-card">
+          <div className="stat-icon blue">
+            <BrainSparkIcon size={22} />
+          </div>
           <div>
-            <h3>Secure Account</h3>
-            <p>Your data is protected</p>
+            <span className="stat-label">Latest Screening</span>
+            <strong className="stat-value compact">
+              {latest ? latest.predicted_disease || "Assessed" : "None yet"}
+            </strong>
+            <small className="stat-sub">
+              {latest
+                ? hasValidConfidence(latest.confidence)
+                  ? `Record #${latest.id} • ${latest.confidence}% confidence`
+                  : `Record #${latest.id}`
+                : "Run your first AI prediction"}
+            </small>
           </div>
-        </div>
+        </article>
 
+        <article className="stat-card">
+          <div className="stat-icon emerald">
+            <ActivityPulseIcon size={22} />
+          </div>
+          <div>
+            <span className="stat-label">Latest Vitals</span>
+            <strong className="stat-value compact">
+              {latest
+                ? `BMI ${latest.bmi} • Glu ${latest.glucose}`
+                : "No vitals logged"}
+            </strong>
+            <small className="stat-sub">
+              {latest
+                ? `BP ${latest.blood_pressure} mmHg`
+                : "Submit vitals on Predict page"}
+            </small>
+          </div>
+        </article>
+
+        <article className="stat-card">
+          <div className="stat-icon slate">
+            <ShieldCheckIcon size={22} />
+          </div>
+          <div>
+            <span className="stat-label">Account Security</span>
+            <strong className="stat-value compact">Protected</strong>
+            <small className="stat-sub">JWT session active</small>
+          </div>
+        </article>
       </section>
 
-      {/* Main Dashboard Grid */}
+      {/* Main Content Grid */}
       <section className="dashboard-grid">
-
-        {/* Profile Card */}
-        <div className="dashboard-card profile-card">
-
-          <div className="card-header">
-            <div>
-              <span className="card-label">ACCOUNT</span>
-              <h2>Your Profile</h2>
-            </div>
-
-            <div className="card-icon">👤</div>
-          </div>
-
-          <div className="profile-details">
-
-            <div className="profile-item">
-              <span>Name</span>
-              <strong>{user.full_name}</strong>
-            </div>
-
-            <div className="profile-item">
-              <span>Email</span>
-              <strong>{user.email}</strong>
-            </div>
-
-            <div className="profile-item">
-              <span>User ID</span>
-              <strong>#{user.id}</strong>
-            </div>
-
-          </div>
-
-        </div>
-
-        {/* Quick Actions */}
+        {/* Recent Screenings */}
         <div className="dashboard-card">
-
           <div className="card-header">
             <div>
-              <span className="card-label">SERVICES</span>
-              <h2>Quick Actions</h2>
+              <span className="card-label">RECENT ACTIVITY</span>
+              <h2>Latest Health Predictions</h2>
             </div>
-
-            <div className="card-icon">⚡</div>
+            <Link to="/history" className="text-link">
+              View All <ArrowRightIcon size={15} />
+            </Link>
           </div>
 
-          <div className="quick-actions">
-
-            <Link to="/predict" className="action-btn primary-action">
-              <span>🤖</span>
-
-              <div>
-                <strong>New Prediction</strong>
-                <small>Analyze health information</small>
+          {recentList.length === 0 ? (
+            <div className="empty-inline">
+              <div className="empty-inline-icon">
+                <StethoscopeIcon size={24} />
               </div>
-
-              <span className="action-arrow">→</span>
-            </Link>
-
-            <Link to="/history" className="action-btn">
-              <span>📊</span>
-
-              <div>
-                <strong>View History</strong>
-                <small>Check previous predictions</small>
-              </div>
-
-              <span className="action-arrow">→</span>
-            </Link>
-
-          </div>
-
+              <h3>No screenings recorded yet</h3>
+              <p>
+                Submit your age, BMI, glucose, and blood pressure to receive an
+                AI-powered health screening insight.
+              </p>
+              <Link to="/predict" className="primary-btn">
+                Start First Screening
+              </Link>
+            </div>
+          ) : (
+            <div className="recent-list">
+              {recentList.map((item) => {
+                const bmiClass = classifyBmi(item.bmi);
+                const gluClass = classifyGlucose(item.glucose);
+                const bpClass = classifyBloodPressure(item.blood_pressure);
+                return (
+                  <div className="recent-item" key={item.id}>
+                    <div className="recent-item-top">
+                      <div>
+                        <span className="record-tag">#{item.id}</span>
+                        <strong>{item.predicted_disease || "Screening"}</strong>
+                      </div>
+                      {hasValidConfidence(item.confidence) && (
+                        <span className="confidence-pill">
+                          {item.confidence}%
+                        </span>
+                      )}
+                    </div>
+                    <div className="recent-vitals">
+                      <span className={`vital-chip ${bmiClass.tone}`}>
+                        BMI: {item.bmi}
+                      </span>
+                      <span className={`vital-chip ${gluClass.tone}`}>
+                        Glucose: {item.glucose} mg/dL
+                      </span>
+                      <span className={`vital-chip ${bpClass.tone}`}>
+                        BP: {item.blood_pressure} mmHg
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
+        {/* Profile & Quick Actions */}
+        <div className="dashboard-column-stack">
+          <div className="dashboard-card">
+            <div className="card-header">
+              <div>
+                <span className="card-label">QUICK ACTIONS</span>
+                <h2>Health Tools</h2>
+              </div>
+              <div className="card-icon">
+                <StethoscopeIcon size={20} />
+              </div>
+            </div>
+
+            <div className="quick-actions">
+              <Link to="/predict" className="action-btn primary-action">
+                <span className="action-icon-box">
+                  <BrainSparkIcon size={19} />
+                </span>
+                <div>
+                  <strong>New AI Health Prediction</strong>
+                  <small>Analyze BMI, glucose, blood pressure &amp; age</small>
+                </div>
+                <span className="action-arrow">
+                  <ArrowRightIcon size={18} />
+                </span>
+              </Link>
+
+              <Link to="/history" className="action-btn">
+                <span className="action-icon-box">
+                  <ChartHistoryIcon size={19} />
+                </span>
+                <div>
+                  <strong>Prediction History</strong>
+                  <small>Review and filter past screening records</small>
+                </div>
+                <span className="action-arrow">
+                  <ArrowRightIcon size={18} />
+                </span>
+              </Link>
+            </div>
+          </div>
+
+          <div className="dashboard-card profile-card">
+            <div className="card-header">
+              <div>
+                <span className="card-label">ACCOUNT</span>
+                <h2>Your Profile</h2>
+              </div>
+              <div className="card-icon">
+                <UserProfileIcon size={20} />
+              </div>
+            </div>
+
+            <div className="profile-details">
+              <div className="profile-item">
+                <span>Full Name</span>
+                <strong>{user?.full_name}</strong>
+              </div>
+              <div className="profile-item">
+                <span>Email Address</span>
+                <strong>{user?.email}</strong>
+              </div>
+              <div className="profile-item">
+                <span>Patient Account ID</span>
+                <strong>#{user?.id}</strong>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
 
-      {/* Information Section */}
-      <section className="dashboard-info">
-
-        <div className="info-icon">💡</div>
-
+      {/* Disclaimer */}
+      <section className="medical-banner compact">
+        <div className="medical-banner-icon">
+          <InfoCircleIcon size={20} />
+        </div>
         <div>
-          <h3>How MediPredict AI Works</h3>
-
+          <h3>Clinical Awareness Disclaimer</h3>
           <p>
-            Enter your health information and our AI system will
-            analyze the provided data to generate predictive
-            healthcare insights.
+            AI screening insights are for informational guidance only and do not
+            constitute a confirmed diagnosis or substitute for consulting a
+            qualified healthcare provider.
           </p>
         </div>
-
       </section>
-
     </div>
   );
 }

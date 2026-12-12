@@ -1,43 +1,84 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import api from "../services/api";
+import { Link, Navigate, useNavigate } from "react-router-dom";
+import api, { extractApiError } from "../services/api";
+import { useAuth } from "../context/useAuth";
+import { getPasswordStrength, validateEmail } from "../utils/healthMetrics";
+import {
+  CheckCircleIcon,
+  EyeIcon,
+  EyeOffIcon,
+  MedicalCrossIcon,
+} from "../components/Icons";
 
 function Signup() {
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
+  const [fieldErrors, setFieldErrors] = useState({});
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  if (isAuthenticated) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  const strength = getPasswordStrength(password);
+
+  const validateForm = () => {
+    const errors = {};
+    const trimmedName = fullName.trim();
+    if (!trimmedName) {
+      errors.fullName = "Full name is required.";
+    } else if (trimmedName.length < 2) {
+      errors.fullName = "Full name must be at least 2 characters.";
+    }
+
+    const emailErr = validateEmail(email);
+    if (emailErr) errors.email = emailErr;
+
+    if (!password) {
+      errors.password = "Password is required.";
+    } else if (password.length < 8) {
+      errors.password = "Password must be at least 8 characters.";
+    }
+
+    if (confirmPassword !== password) {
+      errors.confirmPassword = "Passwords do not match.";
+    }
+
+    setFieldErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
   const handleSignup = async (e) => {
     e.preventDefault();
-
     setMessage("");
     setError("");
-    setLoading(true);
 
+    if (!validateForm()) return;
+
+    setLoading(true);
     try {
-      const response = await api.post("/signup", {
-        full_name: fullName,
-        email: email,
-        password: password,
+      await api.post("/signup", {
+        full_name: fullName.trim(),
+        email: email.trim().toLowerCase(),
+        password,
       });
 
-      setMessage("Account created successfully!");
-
-      console.log(response.data);
-
+      setMessage("Account created successfully! Redirecting to sign in...");
       setTimeout(() => {
-        navigate("/login");
-      }, 1500);
+        navigate("/login", { replace: true });
+      }, 1200);
     } catch (err) {
       setError(
-        err.response?.data?.detail ||
-          "Signup failed. Please try again."
+        extractApiError(err, "Signup failed. Please review your details and try again.")
       );
     } finally {
       setLoading(false);
@@ -47,66 +88,135 @@ function Signup() {
   return (
     <div className="auth-page">
       <div className="auth-card">
-
         <div className="auth-header">
-          <div className="auth-icon">✚</div>
-
+          <div className="auth-icon">
+            <MedicalCrossIcon size={24} />
+          </div>
           <h1>Create Account</h1>
-
-          <p>
-            Create your MediPredict AI account
-          </p>
+          <p>Join MediPredict AI to track your predictive health insights</p>
         </div>
 
-        <form className="auth-form" onSubmit={handleSignup}>
-
+        <form className="auth-form" onSubmit={handleSignup} noValidate>
           <div className="form-group">
             <label htmlFor="fullName">Full Name</label>
-
             <input
               id="fullName"
               type="text"
-              placeholder="Enter your full name"
+              autoComplete="name"
+              placeholder="Dr. / Patient Full Name"
               value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              required
+              className={fieldErrors.fullName ? "input-invalid" : ""}
+              onChange={(e) => {
+                setFullName(e.target.value);
+                if (fieldErrors.fullName) {
+                  setFieldErrors((prev) => ({ ...prev, fullName: "" }));
+                }
+              }}
             />
+            {fieldErrors.fullName && (
+              <span className="field-error">{fieldErrors.fullName}</span>
+            )}
           </div>
 
           <div className="form-group">
             <label htmlFor="signupEmail">Email Address</label>
-
             <input
               id="signupEmail"
               type="email"
-              placeholder="Enter your email"
+              autoComplete="email"
+              placeholder="name@example.com"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
+              className={fieldErrors.email ? "input-invalid" : ""}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (fieldErrors.email) {
+                  setFieldErrors((prev) => ({ ...prev, email: "" }));
+                }
+              }}
             />
+            {fieldErrors.email && (
+              <span className="field-error">{fieldErrors.email}</span>
+            )}
           </div>
 
           <div className="form-group">
             <label htmlFor="signupPassword">Password</label>
+            <div className="password-input-wrap">
+              <input
+                id="signupPassword"
+                type={showPassword ? "text" : "password"}
+                autoComplete="new-password"
+                placeholder="At least 8 characters"
+                value={password}
+                className={fieldErrors.password ? "input-invalid" : ""}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (fieldErrors.password) {
+                    setFieldErrors((prev) => ({ ...prev, password: "" }));
+                  }
+                }}
+              />
+              <button
+                type="button"
+                className="password-toggle-btn"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? <EyeOffIcon size={17} /> : <EyeIcon size={17} />}
+              </button>
+            </div>
+            {password && (
+              <div className="password-strength-row">
+                <div className="strength-bars" aria-hidden="true">
+                  {[1, 2, 3, 4].map((level) => (
+                    <span
+                      key={level}
+                      className={`strength-bar ${
+                        strength.score >= level ? `active ${strength.tone}` : ""
+                      }`}
+                    />
+                  ))}
+                </div>
+                <span className={`strength-label ${strength.tone}`}>
+                  {strength.label}
+                </span>
+              </div>
+            )}
+            {fieldErrors.password && (
+              <span className="field-error">{fieldErrors.password}</span>
+            )}
+          </div>
 
+          <div className="form-group">
+            <label htmlFor="confirmPassword">Confirm Password</label>
             <input
-              id="signupPassword"
-              type="password"
-              placeholder="Create a password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
+              id="confirmPassword"
+              type={showPassword ? "text" : "password"}
+              autoComplete="new-password"
+              placeholder="Re-enter your password"
+              value={confirmPassword}
+              className={fieldErrors.confirmPassword ? "input-invalid" : ""}
+              onChange={(e) => {
+                setConfirmPassword(e.target.value);
+                if (fieldErrors.confirmPassword) {
+                  setFieldErrors((prev) => ({ ...prev, confirmPassword: "" }));
+                }
+              }}
             />
+            {fieldErrors.confirmPassword && (
+              <span className="field-error">{fieldErrors.confirmPassword}</span>
+            )}
           </div>
 
           {message && (
-            <div className="auth-success">
-              {message}
+            <div className="auth-success" role="status">
+              <CheckCircleIcon size={16} />
+              <span>{message}</span>
             </div>
           )}
 
           {error && (
-            <div className="auth-error">
+            <div className="auth-error" role="alert">
               {error}
             </div>
           )}
@@ -116,18 +226,22 @@ function Signup() {
             className="auth-submit-btn"
             disabled={loading}
           >
-            {loading ? "Creating Account..." : "Create Account"}
+            {loading ? (
+              <>
+                <span className="button-spinner" />
+                <span>Creating Account...</span>
+              </>
+            ) : (
+              "Create Account"
+            )}
           </button>
-
         </form>
 
         <div className="auth-footer">
           <p>
-            Already have an account?{" "}
-            <Link to="/login">Login here</Link>
+            Already have an account? <Link to="/login">Sign in here</Link>
           </p>
         </div>
-
       </div>
     </div>
   );

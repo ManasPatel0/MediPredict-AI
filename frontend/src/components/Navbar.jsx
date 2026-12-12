@@ -1,46 +1,112 @@
-import { Link, useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/useAuth";
+import {
+  CloseIcon,
+  LogoutIcon,
+  MedicalCrossIcon,
+  MenuIcon,
+} from "./Icons";
 
 function Navbar() {
   const navigate = useNavigate();
-  const token = localStorage.getItem("token");
+  const { isAuthenticated, user, logout } = useAuth();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    navigate("/login");
+    setMenuOpen(false);
+    logout();
+    navigate("/login", { replace: true });
   };
 
+  const closeMenu = () => setMenuOpen(false);
+
+  const navClass = ({ isActive }) =>
+    isActive ? "nav-link active" : "nav-link";
+
+  const userInitial = user?.full_name?.trim()?.charAt(0).toUpperCase() || "U";
+
   return (
-    <nav className="navbar">
+    <header className="navbar">
       <div className="navbar-container">
-        <Link to="/" className="navbar-logo">
-          <span className="logo-icon">✚</span>
-          <span>MediPredict AI</span>
+        <Link to="/" className="navbar-logo" onClick={closeMenu}>
+          <span className="logo-icon">
+            <MedicalCrossIcon size={20} />
+          </span>
+          <span className="logo-text">
+            MediPredict <span className="logo-accent">AI</span>
+          </span>
         </Link>
 
-        <div className="navbar-links">
-          <Link to="/">Home</Link>
+        <button
+          type="button"
+          className="mobile-menu-toggle"
+          aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen((prev) => !prev)}
+        >
+          {menuOpen ? <CloseIcon size={22} /> : <MenuIcon size={22} />}
+        </button>
 
-          {token ? (
+        <nav
+          className={`navbar-links ${menuOpen ? "open" : ""}`}
+          aria-label="Primary navigation"
+        >
+          <NavLink to="/" end className={navClass} onClick={closeMenu}>
+            Home
+          </NavLink>
+
+          {isAuthenticated ? (
             <>
-              <Link to="/dashboard">Dashboard</Link>
-              <Link to="/predict">Predict</Link>
-              <Link to="/history">History</Link>
+              <NavLink
+                to="/dashboard"
+                className={navClass}
+                onClick={closeMenu}
+              >
+                Dashboard
+              </NavLink>
+              <NavLink to="/predict" className={navClass} onClick={closeMenu}>
+                AI Predict
+              </NavLink>
+              <NavLink to="/history" className={navClass} onClick={closeMenu}>
+                History
+              </NavLink>
 
-              <button onClick={handleLogout} className="logout-btn">
-                Logout
-              </button>
+              <div className="nav-user-group">
+                {user?.full_name && (
+                  <span className="nav-user-pill" title={user.email}>
+                    <span className="nav-user-avatar">{userInitial}</span>
+                    <span className="nav-user-name">{user.full_name}</span>
+                  </span>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="logout-btn"
+                >
+                  <LogoutIcon size={16} />
+                  <span>Logout</span>
+                </button>
+              </div>
             </>
           ) : (
-            <>
-              <Link to="/login">Login</Link>
-              <Link to="/signup" className="nav-signup">
+            <div className="nav-auth-group">
+              <NavLink to="/login" className={navClass} onClick={closeMenu}>
+                Login
+              </NavLink>
+              <Link
+                to="/signup"
+                className="nav-signup"
+                onClick={closeMenu}
+              >
                 Get Started
               </Link>
-            </>
+            </div>
           )}
-        </div>
+        </nav>
       </div>
-    </nav>
+    </header>
   );
 }
 

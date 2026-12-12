@@ -417,8 +417,28 @@ function Predict() {
               </div>
 
               <div className="prediction-result-box">
-                <span>Potential Screening Indicator</span>
+                <div className="prediction-result-top">
+                  <span>Potential Screening Indicator</span>
+                  {result.risk_level && (
+                    <span
+                      className={`vital-chip ${
+                        result.risk_level === "Low"
+                          ? "success"
+                          : result.risk_level === "Elevated"
+                          ? "danger"
+                          : "warning"
+                      }`}
+                    >
+                      {result.risk_level} Risk
+                    </span>
+                  )}
+                </div>
                 <h3>{result.predicted_disease || "No Specific Condition Flagged"}</h3>
+                {result.recommended_specialty && (
+                  <small className="specialty-tag">
+                    Suggested Department: {result.recommended_specialty}
+                  </small>
+                )}
               </div>
 
               {showConfidence ? (

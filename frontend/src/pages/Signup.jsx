@@ -47,6 +47,9 @@ function Signup() {
       errors.password = "Password is required.";
     } else if (password.length < 8) {
       errors.password = "Password must be at least 8 characters.";
+    } else if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+      errors.password =
+        "Password must include at least one letter and one number.";
     }
 
     if (confirmPassword !== password) {

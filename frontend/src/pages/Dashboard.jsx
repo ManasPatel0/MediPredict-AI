@@ -21,11 +21,15 @@ import {
 } from "../components/Icons";
 
 function Dashboard() {
-  const { user: contextUser } = useAuth();
+  const { user: contextUser, refreshUser } = useAuth();
   const [user, setUser] = useState(contextUser);
   const [predictions, setPredictions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [editingName, setEditingName] = useState(false);
+  const [nameInput, setNameInput] = useState("");
+  const [savingName, setSavingName] = useState(false);
+  const [profileMsg, setProfileMsg] = useState("");
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
@@ -36,6 +40,7 @@ function Dashboard() {
         api.get("/history"),
       ]);
       setUser(meRes.data);
+      setNameInput(meRes.data?.full_name || "");
       const list = Array.isArray(historyRes.data) ? historyRes.data : [];
       setPredictions([...list].sort((a, b) => b.id - a.id));
     } catch (err) {
@@ -44,6 +49,27 @@ function Dashboard() {
       setLoading(false);
     }
   }, []);
+
+  const handleSaveProfile = async (e) => {
+    e.preventDefault();
+    const cleaned = nameInput.trim();
+    if (cleaned.length < 2) {
+      setProfileMsg("Name must be at least 2 characters.");
+      return;
+    }
+    setSavingName(true);
+    setProfileMsg("");
+    try {
+      const res = await api.put("/me", { full_name: cleaned });
+      setUser(res.data);
+      setEditingName(false);
+      await refreshUser();
+    } catch (err) {
+      setProfileMsg(extractApiError(err, "Failed to update profile."));
+    } finally {
+      setSavingName(false);
+    }
+  };
 
   useEffect(() => {
     loadDashboard();
@@ -291,8 +317,49 @@ function Dashboard() {
             <div className="profile-details">
               <div className="profile-item">
                 <span>Full Name</span>
-                <strong>{user?.full_name}</strong>
+                {editingName ? (
+                  <form className="inline-edit-form" onSubmit={handleSaveProfile}>
+                    <input
+                      type="text"
+                      value={nameInput}
+                      onChange={(e) => setNameInput(e.target.value)}
+                      minLength={2}
+                      maxLength={120}
+                      aria-label="Full Name"
+                    />
+                    <button
+                      type="submit"
+                      className="secondary-btn small"
+                      disabled={savingName}
+                    >
+                      {savingName ? "Saving..." : "Save"}
+                    </button>
+                    <button
+                      type="button"
+                      className="link-inline-btn"
+                      onClick={() => {
+                        setEditingName(false);
+                        setNameInput(user?.full_name || "");
+                        setProfileMsg("");
+                      }}
+                    >
+                      Cancel
+                    </button>
+                  </form>
+                ) : (
+                  <div className="inline-edit-value">
+                    <strong>{user?.full_name}</strong>
+                    <button
+                      type="button"
+                      className="link-inline-btn"
+                      onClick={() => setEditingName(true)}
+                    >
+                      Edit
+                    </button>
+                  </div>
+                )}
               </div>
+              {profileMsg && <span className="field-error">{profileMsg}</span>}
               <div className="profile-item">
                 <span>Email Address</span>
                 <strong>{user?.email}</strong>

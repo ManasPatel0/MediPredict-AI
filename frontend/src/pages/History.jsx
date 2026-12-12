@@ -22,6 +22,22 @@ function History() {
   const [error, setError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortOrder, setSortOrder] = useState("newest");
+  const [deletingId, setDeletingId] = useState(null);
+
+  const handleDelete = async (predictionId) => {
+    if (!window.confirm(`Delete screening record #${predictionId}?`)) {
+      return;
+    }
+    setDeletingId(predictionId);
+    try {
+      await api.delete(`/history/${predictionId}`);
+      setPredictions((prev) => prev.filter((item) => item.id !== predictionId));
+    } catch (err) {
+      setError(extractApiError(err, "Unable to delete prediction record."));
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   const fetchHistory = useCallback(async () => {
     setLoading(true);
@@ -259,15 +275,30 @@ function History() {
                         </div>
                       </div>
 
-                      {showConfidence ? (
-                        <div className="confidence-badge">
-                          {prediction.confidence}% Confidence
-                        </div>
-                      ) : (
-                        <div className="confidence-badge neutral">
-                          AI Screening
-                        </div>
-                      )}
+                      <div className="history-card-badges">
+                        {prediction.risk_level && (
+                          <span
+                            className={`vital-chip ${
+                              prediction.risk_level === "Low"
+                                ? "success"
+                                : prediction.risk_level === "Elevated"
+                                ? "danger"
+                                : "warning"
+                            }`}
+                          >
+                            {prediction.risk_level} Risk
+                          </span>
+                        )}
+                        {showConfidence ? (
+                          <div className="confidence-badge">
+                            {prediction.confidence}% Confidence
+                          </div>
+                        ) : (
+                          <div className="confidence-badge neutral">
+                            AI Screening
+                          </div>
+                        )}
+                      </div>
                     </div>
 
                     <div className="health-metrics">
@@ -345,7 +376,17 @@ function History() {
 
                     <div className="history-card-footer">
                       <span>Saved securely to your account</span>
-                      <span>Record #{prediction.id}</span>
+                      <div className="history-footer-actions">
+                        <span>Record #{prediction.id}</span>
+                        <button
+                          type="button"
+                          className="delete-record-btn"
+                          onClick={() => handleDelete(prediction.id)}
+                          disabled={deletingId === prediction.id}
+                        >
+                          {deletingId === prediction.id ? "Deleting..." : "Delete"}
+                        </button>
+                      </div>
                     </div>
                   </article>
                 );

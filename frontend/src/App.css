@@ -2079,8 +2079,77 @@
 }
 
 .history-card-footer span:first-child {
-  color: var(--success-text);
+  color: #059669;
   font-weight: 500;
+}
+
+.inline-edit-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.inline-edit-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.inline-edit-form input {
+  padding: 6px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  font-size: 13px;
+  max-width: 170px;
+}
+
+.prediction-result-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.specialty-tag {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.history-card-badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.history-footer-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.delete-record-btn {
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.delete-record-btn:hover:not(:disabled) {
+  background: #fee2e2;
+}
+
+.delete-record-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .history-empty {

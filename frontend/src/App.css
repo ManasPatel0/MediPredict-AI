@@ -661,7 +661,7 @@
 
 .feature-container {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 20px;
 }
 
@@ -2186,6 +2186,524 @@
 }
 
 /* =========================
+   PREDICT FOLLOW-UP CTAs
+========================= */
+
+.result-followup-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-light);
+}
+
+/* =========================
+   AI ASSISTANT PAGE
+========================= */
+
+.assistant-page,
+.hospitals-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 36px 24px 64px;
+}
+
+.assistant-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.emergency-alert-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 18px;
+  margin-bottom: 18px;
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-md);
+  color: var(--danger-text);
+}
+
+.emergency-alert-banner p {
+  font-size: 13px;
+  margin-top: 4px;
+  line-height: 1.5;
+}
+
+.assistant-shell {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.assistant-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 20px;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border-light);
+}
+
+.context-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.context-toggle input {
+  accent-color: var(--brand-primary);
+  width: 16px;
+  height: 16px;
+}
+
+.assistant-safety-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.chat-thread {
+  min-height: 380px;
+  max-height: 520px;
+  overflow-y: auto;
+  padding: 24px 22px;
+}
+
+.chat-empty-state {
+  min-height: 320px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 20px;
+}
+
+.chat-empty-state h2 {
+  font-size: 21px;
+  margin-bottom: 8px;
+}
+
+.chat-empty-state p {
+  color: var(--text-secondary);
+  font-size: 14px;
+  max-width: 480px;
+  margin-bottom: 22px;
+}
+
+.starter-chips {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  max-width: 720px;
+  width: 100%;
+}
+
+.starter-chip {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-light);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.starter-chip:hover:not(:disabled) {
+  border-color: #99f6e4;
+  background: var(--bg-teal-tint);
+}
+
+.starter-chip svg {
+  color: var(--brand-primary);
+  min-width: 14px;
+  margin-top: 2px;
+}
+
+.chat-messages-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.chat-bubble-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.chat-bubble-row.user {
+  flex-direction: row-reverse;
+}
+
+.chat-avatar {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--bg-teal-soft);
+  color: var(--brand-primary);
+}
+
+.chat-bubble-row.user .chat-avatar {
+  background: var(--brand-primary);
+  color: #ffffff;
+}
+
+.chat-bubble {
+  max-width: 75%;
+  padding: 13px 16px;
+  border-radius: 14px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+}
+
+.chat-bubble-row.user .chat-bubble {
+  background: #f0fdfa;
+  border-color: #99f6e4;
+}
+
+.chat-bubble-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-bottom: 5px;
+}
+
+.chat-bubble-meta strong {
+  color: var(--text-primary);
+}
+
+.chat-bubble-text {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+}
+
+.chat-bubble.typing {
+  color: var(--text-muted);
+  font-style: italic;
+  font-size: 13px;
+}
+
+.chat-suggestions-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--border-light);
+  background: #fafcff;
+}
+
+.suggestion-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  font-size: 12px;
+  color: var(--brand-primary);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.suggestion-pill:hover {
+  background: var(--bg-teal-tint);
+  border-color: #99f6e4;
+}
+
+.chat-error {
+  margin: 0 20px 12px;
+}
+
+.chat-composer {
+  display: flex;
+  gap: 10px;
+  padding: 16px 20px;
+  border-top: 1px solid var(--border-light);
+  background: #ffffff;
+}
+
+.chat-composer input {
+  flex: 1;
+  padding: 12px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: var(--radius-md);
+  font-size: 14px;
+}
+
+.chat-composer input:focus {
+  outline: none;
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+}
+
+/* =========================
+   HOSPITALS PAGE & MAP
+========================= */
+
+.hospital-search-bar {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 0.7fr auto auto;
+  gap: 10px;
+  padding: 18px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 22px;
+  align-items: center;
+}
+
+.hospital-input-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+  color: var(--text-muted);
+}
+
+.hospital-input-group input {
+  flex: 1;
+  border: none;
+  outline: none;
+  padding: 11px 0;
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.hospital-search-bar select {
+  padding: 11px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  background: #ffffff;
+  color: var(--text-primary);
+}
+
+.hospital-error {
+  margin-bottom: 20px;
+}
+
+.hospital-meta-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.hospital-meta-bar > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hospital-meta-bar small {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.hospital-split-layout {
+  display: grid;
+  grid-template-columns: 0.95fr 1.05fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.hospital-cards-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 610px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.hospital-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  cursor: pointer;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.hospital-card:hover {
+  border-color: #99f6e4;
+  box-shadow: var(--shadow-sm);
+}
+
+.hospital-card.selected {
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.15);
+  background: #fbfffe;
+}
+
+.hospital-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.hospital-rank-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.hospital-rank-badge {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  border-radius: 8px;
+  background: var(--bg-teal-soft);
+  color: var(--brand-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.hospital-rank-title h3 {
+  font-size: 16px;
+  line-height: 1.3;
+}
+
+.hospital-type-meta {
+  font-size: 12px;
+  color: var(--brand-primary);
+  font-weight: 600;
+}
+
+.hospital-rec-note {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+.hospital-address {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+}
+
+.hospital-address svg {
+  min-width: 14px;
+  margin-top: 2px;
+}
+
+.hospital-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.hospital-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-light);
+}
+
+.hospital-action-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--border-light);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--bg-subtle);
+}
+
+.hospital-action-link:hover {
+  border-color: #99f6e4;
+  color: var(--brand-primary);
+}
+
+.hospital-action-link.primary {
+  background: #f0fdfa;
+  border-color: #99f6e4;
+  color: var(--brand-primary);
+}
+
+.hospital-map-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  position: sticky;
+  top: 90px;
+}
+
+.hospital-leaflet-map {
+  width: 100%;
+  height: 520px;
+  z-index: 1;
+}
+
+.hospital-map-caption {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 16px;
+  background: var(--bg-subtle);
+  border-top: 1px solid var(--border-light);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+/* =========================
    RESPONSIVE BREAKPOINTS
 ========================= */
 
@@ -2209,6 +2727,26 @@
 
   .predict-layout {
     grid-template-columns: 1fr;
+  }
+
+  .hospital-search-bar {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .hospital-input-group {
+    grid-column: 1 / -1;
+  }
+
+  .hospital-split-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .hospital-map-panel {
+    position: static;
+  }
+
+  .hospital-cards-list {
+    max-height: none;
   }
 
   .result-card {
@@ -2272,12 +2810,26 @@
     flex-direction: column;
     align-items: flex-start;
   }
+
+  .starter-chips {
+    grid-template-columns: 1fr;
+  }
+
+  .chat-bubble {
+    max-width: 88%;
+  }
+
+  .hospital-search-bar {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 600px) {
   .dashboard-page,
   .predict-page,
-  .history-page {
+  .history-page,
+  .assistant-page,
+  .hospitals-page {
     padding: 24px 16px 48px;
   }
 
@@ -2306,6 +2858,14 @@
 
   .search-input-wrap input {
     min-width: 130px;
+  }
+
+  .chat-composer {
+    flex-direction: column;
+  }
+
+  .hospital-leaflet-map {
+    height: 360px;
   }
 }
 

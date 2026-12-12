@@ -9,6 +9,8 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import settings
 from app.database.database import engine, init_db
+from app.routes.chat import router as chat_router
+from app.routes.hospital import router as hospital_router
 from app.routes.prediction import router as prediction_router
 from app.routes.user import router as user_router
 
@@ -57,6 +59,8 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
 
 app.include_router(user_router)
 app.include_router(prediction_router)
+app.include_router(chat_router)
+app.include_router(hospital_router)
 
 
 @app.get("/", tags=["System"])

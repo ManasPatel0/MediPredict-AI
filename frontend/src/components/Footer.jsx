@@ -38,6 +38,12 @@ function Footer() {
                 <li>
                   <Link to="/history">Prediction History</Link>
                 </li>
+                <li>
+                  <Link to="/assistant">AI Healthcare Assistant</Link>
+                </li>
+                <li>
+                  <Link to="/hospitals">Hospital Locator</Link>
+                </li>
               </>
             ) : (
               <>

@@ -25,3 +25,9 @@ class User(Base):
         cascade="all, delete-orphan",
         order_by="desc(Prediction.id)",
     )
+    chat_messages = relationship(
+        "ChatMessage",
+        back_populates="user",
+        cascade="all, delete-orphan",
+        order_by="asc(ChatMessage.id)",
+    )

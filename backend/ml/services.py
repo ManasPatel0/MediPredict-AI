@@ -1,10 +1,29 @@
 import json
 import re
-from typing import Any, Dict
+from typing import Any, Dict, List, Optional
 
 from app.core.config import settings
 from ml.ai_engine import AIServiceError, MODEL_NAME, get_ai_client
-from ml.prompts import MEDICAL_DISCLAIMER, MEDICAL_SYSTEM_PROMPT
+from ml.prompts import (
+    CHATBOT_SYSTEM_PROMPT,
+    EMERGENCY_CARE_NOTICE,
+    MEDICAL_DISCLAIMER,
+    MEDICAL_SYSTEM_PROMPT,
+)
+
+_EMERGENCY_KEYWORDS = (
+    "chest pain",
+    "shortness of breath",
+    "trouble breathing",
+    "difficulty breathing",
+    "heart attack",
+    "stroke",
+    "unconscious",
+    "fainting",
+    "severe bleeding",
+    "suicidal",
+    "kill myself",
+)
 
 
 def _extract_json_object(raw_text: str) -> Dict[str, Any]:
@@ -89,8 +108,6 @@ def get_ai_prediction(patient_data: dict) -> Dict[str, Any]:
             "Please share these health indicators with a licensed physician for personalized medical advice."
         )
 
-    # Generative LLMs do not compute true statistical calibration probabilities,
-    # so confidence is intentionally omitted (None) rather than fabricated.
     return {
         "predicted_disease": predicted_disease,
         "confidence": None,
@@ -100,5 +117,96 @@ def get_ai_prediction(patient_data: dict) -> Dict[str, Any]:
         "recommendation": recommendation,
         "recommended_specialty": recommended_specialty,
         "disclaimer": MEDICAL_DISCLAIMER,
+        "model_used": settings.GROQ_MODEL_NAME,
+    }
+
+
+def _has_emergency_keywords(text: str) -> bool:
+    lower = text.lower()
+    return any(term in lower for term in _EMERGENCY_KEYWORDS)
+
+
+def get_ai_chat_reply(
+    user_message: str,
+    conversation_history: Optional[List[Dict[str, str]]] = None,
+    patient_context: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Generate a medically responsible conversational AI response."""
+    client = get_ai_client()
+    emergency_flagged = _has_emergency_keywords(user_message)
+
+    messages: List[Dict[str, str]] = [
+        {"role": "system", "content": CHATBOT_SYSTEM_PROMPT},
+    ]
+
+    if patient_context:
+        messages.append(
+            {
+                "role": "system",
+                "content": (
+                    "User's optional saved screening context (reference accurately only when relevant; "
+                    "still remind them this is not a diagnosis):\n"
+                    f"{json.dumps(patient_context, indent=2)}"
+                ),
+            }
+        )
+
+    if conversation_history:
+        for item in conversation_history[-8:]:
+            role = item.get("role")
+            content = item.get("content", "")
+            if role in ("user", "assistant") and content:
+                messages.append({"role": role, "content": content})
+
+    messages.append({"role": "user", "content": user_message})
+
+    try:
+        response = client.chat.completions.create(
+            model=MODEL_NAME,
+            messages=messages,
+            temperature=0.3,
+        )
+    except Exception as exc:
+        raise AIServiceError(
+            "Unable to reach the AI Healthcare Assistant right now. Please try again shortly."
+        ) from exc
+
+    choices = getattr(response, "choices", None)
+    if not choices or not choices[0].message or not choices[0].message.content:
+        raise AIServiceError("AI Healthcare Assistant returned an empty response.")
+
+    raw_content = choices[0].message.content.strip()
+    reply = ""
+    suggested_questions: List[str] = []
+
+    try:
+        parsed = _extract_json_object(raw_content)
+        reply = str(parsed.get("reply") or "").strip()
+        raw_suggestions = parsed.get("suggested_questions")
+        if isinstance(raw_suggestions, list):
+            suggested_questions = [
+                str(q).strip() for q in raw_suggestions if str(q).strip()
+            ][:3]
+    except AIServiceError:
+        # If the model answered directly in prose instead of JSON, surface the genuine text safely.
+        reply = raw_content
+
+    if not reply:
+        raise AIServiceError("AI Healthcare Assistant returned an empty reply.")
+
+    if not suggested_questions:
+        suggested_questions = [
+            "What questions should I ask my doctor at my next checkup?",
+            "How do blood glucose and blood pressure relate to overall risk?",
+            "What healthy daily habits help support cardiometabolic wellness?",
+        ]
+
+    return {
+        "reply": reply,
+        "disclaimer": MEDICAL_DISCLAIMER,
+        "emergency_notice": EMERGENCY_CARE_NOTICE,
+        "emergency_flagged": emergency_flagged,
+        "suggested_questions": suggested_questions,
+        "context_used": bool(patient_context),
         "model_used": settings.GROQ_MODEL_NAME,
     }

@@ -71,6 +71,12 @@ function Navbar() {
               <NavLink to="/history" className={navClass} onClick={closeMenu}>
                 History
               </NavLink>
+              <NavLink to="/assistant" className={navClass} onClick={closeMenu}>
+                AI Assistant
+              </NavLink>
+              <NavLink to="/hospitals" className={navClass} onClick={closeMenu}>
+                Hospitals
+              </NavLink>
 
               <div className="nav-user-group">
                 {user?.full_name && (

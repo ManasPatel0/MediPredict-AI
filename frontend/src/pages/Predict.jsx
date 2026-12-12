@@ -13,7 +13,9 @@ import {
   ArrowRightIcon,
   BrainSparkIcon,
   CheckCircleIcon,
+  HospitalBuildingIcon,
   InfoCircleIcon,
+  MessageBotIcon,
   RefreshIcon,
   StethoscopeIcon,
 } from "../components/Icons";
@@ -517,6 +519,29 @@ function Predict() {
                 <Link to="/history" className="text-link">
                   <span>View History</span>
                   <ArrowRightIcon size={15} />
+                </Link>
+              </div>
+
+              <div className="result-followup-cta">
+                <Link
+                  to={`/assistant?predictionId=${result.prediction_id}`}
+                  className="secondary-btn small"
+                >
+                  <MessageBotIcon size={15} />
+                  <span>Discuss with AI Assistant</span>
+                </Link>
+                <Link
+                  to={`/hospitals${
+                    result.recommended_specialty
+                      ? `?specialty=${encodeURIComponent(
+                          result.recommended_specialty
+                        )}`
+                      : ""
+                  }`}
+                  className="secondary-btn small"
+                >
+                  <HospitalBuildingIcon size={15} />
+                  <span>Find Nearby Hospitals</span>
                 </Link>
               </div>
             </div>

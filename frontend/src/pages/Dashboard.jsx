@@ -13,7 +13,9 @@ import {
   ArrowRightIcon,
   BrainSparkIcon,
   ChartHistoryIcon,
+  HospitalBuildingIcon,
   InfoCircleIcon,
+  MessageBotIcon,
   RefreshIcon,
   ShieldCheckIcon,
   StethoscopeIcon,
@@ -295,6 +297,32 @@ function Dashboard() {
                 <div>
                   <strong>Prediction History</strong>
                   <small>Review and filter past screening records</small>
+                </div>
+                <span className="action-arrow">
+                  <ArrowRightIcon size={18} />
+                </span>
+              </Link>
+
+              <Link to="/assistant" className="action-btn">
+                <span className="action-icon-box">
+                  <MessageBotIcon size={19} />
+                </span>
+                <div>
+                  <strong>AI Healthcare Assistant</strong>
+                  <small>Ask questions about metrics &amp; doctor visits</small>
+                </div>
+                <span className="action-arrow">
+                  <ArrowRightIcon size={18} />
+                </span>
+              </Link>
+
+              <Link to="/hospitals" className="action-btn">
+                <span className="action-icon-box">
+                  <HospitalBuildingIcon size={19} />
+                </span>
+                <div>
+                  <strong>Find Nearby Hospitals</strong>
+                  <small>Live OpenStreetMap hospital locator &amp; map</small>
                 </div>
                 <span className="action-arrow">
                   <ArrowRightIcon size={18} />

@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import "./App.css";
 import { Routes, Route, Link } from "react-router-dom";
 
@@ -11,6 +12,9 @@ import Signup from "./pages/Signup";
 import Dashboard from "./pages/Dashboard";
 import Predict from "./pages/Predict";
 import History from "./pages/History";
+
+const Assistant = lazy(() => import("./pages/Assistant"));
+const Hospitals = lazy(() => import("./pages/Hospitals"));
 
 function NotFoundPage() {
   return (
@@ -38,40 +42,69 @@ function App() {
       <Navbar />
 
       <main className="main-content">
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/signup" element={<Signup />} />
+        <Suspense
+          fallback={
+            <div className="page-shell">
+              <div className="state-card">
+                <h2>Loading View...</h2>
+                <p>Preparing MediPredict AI workspace.</p>
+              </div>
+            </div>
+          }
+        >
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/signup" element={<Signup />} />
 
-          <Route
-            path="/dashboard"
-            element={
-              <ProtectedRoute>
-                <Dashboard />
-              </ProtectedRoute>
-            }
-          />
+            <Route
+              path="/dashboard"
+              element={
+                <ProtectedRoute>
+                  <Dashboard />
+                </ProtectedRoute>
+              }
+            />
 
-          <Route
-            path="/predict"
-            element={
-              <ProtectedRoute>
-                <Predict />
-              </ProtectedRoute>
-            }
-          />
+            <Route
+              path="/predict"
+              element={
+                <ProtectedRoute>
+                  <Predict />
+                </ProtectedRoute>
+              }
+            />
 
-          <Route
-            path="/history"
-            element={
-              <ProtectedRoute>
-                <History />
-              </ProtectedRoute>
-            }
-          />
+            <Route
+              path="/history"
+              element={
+                <ProtectedRoute>
+                  <History />
+                </ProtectedRoute>
+              }
+            />
 
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
+            <Route
+              path="/assistant"
+              element={
+                <ProtectedRoute>
+                  <Assistant />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/hospitals"
+              element={
+                <ProtectedRoute>
+                  <Hospitals />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </Suspense>
       </main>
 
       <Footer />

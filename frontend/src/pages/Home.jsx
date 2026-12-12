@@ -5,7 +5,9 @@ import {
   ArrowRightIcon,
   BrainSparkIcon,
   ChartHistoryIcon,
+  HospitalBuildingIcon,
   InfoCircleIcon,
+  MessageBotIcon,
   ShieldCheckIcon,
   SparklesIcon,
   StethoscopeIcon,
@@ -215,6 +217,28 @@ function Home() {
               <p>
                 Review past assessments, filter records, and inspect how your
                 BMI, glucose, and blood pressure evolve over time.
+              </p>
+            </article>
+
+            <article className="feature-card">
+              <div className="feature-icon-box">
+                <MessageBotIcon size={22} />
+              </div>
+              <h3>AI Healthcare Assistant</h3>
+              <p>
+                Ask plain-language questions about lab metrics, lifestyle
+                prevention, and how to prepare for a doctor appointment.
+              </p>
+            </article>
+
+            <article className="feature-card">
+              <div className="feature-icon-box">
+                <HospitalBuildingIcon size={22} />
+              </div>
+              <h3>Hospital Recommendations</h3>
+              <p>
+                Locate real nearby hospitals and clinics powered by live
+                OpenStreetMap directory and interactive map navigation.
               </p>
             </article>
 

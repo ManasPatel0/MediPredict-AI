@@ -7,6 +7,7 @@ from ml.ai_engine import AIServiceError, MODEL_NAME, get_ai_client
 from ml.prompts import (
     CHATBOT_SYSTEM_PROMPT,
     EMERGENCY_CARE_NOTICE,
+    HOME_REMEDY_SYSTEM_PROMPT,
     MEDICAL_DISCLAIMER,
     MEDICAL_SYSTEM_PROMPT,
 )
@@ -16,9 +17,11 @@ _EMERGENCY_KEYWORDS = (
     "shortness of breath",
     "trouble breathing",
     "difficulty breathing",
+    "saans lene",
     "heart attack",
     "stroke",
     "unconscious",
+    "behosh",
     "fainting",
     "severe bleeding",
     "suicidal",
@@ -131,7 +134,7 @@ def get_ai_chat_reply(
     conversation_history: Optional[List[Dict[str, str]]] = None,
     patient_context: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """Generate a medically responsible conversational AI response."""
+    """Generate a medically responsible conversational triage response."""
     client = get_ai_client()
     emergency_flagged = _has_emergency_keywords(user_message)
 
@@ -177,19 +180,37 @@ def get_ai_chat_reply(
 
     raw_content = choices[0].message.content.strip()
     reply = ""
+    likely_issue = ""
+    severity = "general"
+    ask_permission = False
+    recommended_specialty = "General Practice"
     suggested_questions: List[str] = []
 
     try:
         parsed = _extract_json_object(raw_content)
         reply = str(parsed.get("reply") or "").strip()
+        likely_issue = str(parsed.get("likely_issue") or "").strip()
+        raw_sev = str(parsed.get("severity") or "general").strip().lower()
+        if raw_sev in ("general", "non_critical", "critical"):
+            severity = raw_sev
+        ask_permission = bool(parsed.get("ask_permission", False))
+        recommended_specialty = str(
+            parsed.get("recommended_specialty") or "General Practice"
+        ).strip()
         raw_suggestions = parsed.get("suggested_questions")
         if isinstance(raw_suggestions, list):
             suggested_questions = [
                 str(q).strip() for q in raw_suggestions if str(q).strip()
             ][:3]
     except AIServiceError:
-        # If the model answered directly in prose instead of JSON, surface the genuine text safely.
         reply = raw_content
+
+    if emergency_flagged or severity == "critical":
+        severity = "critical"
+        ask_permission = False
+        emergency_flagged = True
+        if recommended_specialty == "General Practice":
+            recommended_specialty = "Emergency"
 
     if not reply:
         raise AIServiceError("AI Healthcare Assistant returned an empty reply.")
@@ -197,16 +218,98 @@ def get_ai_chat_reply(
     if not suggested_questions:
         suggested_questions = [
             "What questions should I ask my doctor at my next checkup?",
-            "How do blood glucose and blood pressure relate to overall risk?",
-            "What healthy daily habits help support cardiometabolic wellness?",
+            "How long should I monitor these symptoms?",
         ]
 
     return {
         "reply": reply,
+        "likely_issue": likely_issue or None,
+        "severity": severity,
+        "ask_permission": ask_permission,
+        "recommended_specialty": recommended_specialty,
         "disclaimer": MEDICAL_DISCLAIMER,
         "emergency_notice": EMERGENCY_CARE_NOTICE,
         "emergency_flagged": emergency_flagged,
         "suggested_questions": suggested_questions,
         "context_used": bool(patient_context),
+        "model_used": settings.GROQ_MODEL_NAME,
+    }
+
+
+def get_ai_home_remedies(
+    issue_summary: str,
+    patient_context: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Generate structured non-pharmacological home remedies for non-critical symptoms."""
+    if _has_emergency_keywords(issue_summary):
+        raise ValueError(
+            "Home remedies cannot be recommended for urgent or critical symptoms. Please seek immediate medical care."
+        )
+
+    client = get_ai_client()
+    user_prompt = f"Symptom / Issue to support safely at home:\n{issue_summary}"
+    if patient_context:
+        user_prompt += f"\n\nUser screening metrics:\n{json.dumps(patient_context, indent=2)}"
+
+    try:
+        response = client.chat.completions.create(
+            model=MODEL_NAME,
+            messages=[
+                {"role": "system", "content": HOME_REMEDY_SYSTEM_PROMPT},
+                {"role": "user", "content": user_prompt},
+            ],
+            temperature=0.25,
+        )
+    except Exception as exc:
+        raise AIServiceError(
+            "Unable to load personalized home remedy guidance right now. Please try again."
+        ) from exc
+
+    choices = getattr(response, "choices", None)
+    if not choices or not choices[0].message or not choices[0].message.content:
+        raise AIServiceError("AI wellness guide returned an empty response.")
+
+    parsed = _extract_json_object(choices[0].message.content)
+    condition_summary = str(parsed.get("condition_summary") or issue_summary).strip()
+
+    raw_remedies = parsed.get("remedies") or []
+    remedies = []
+    if isinstance(raw_remedies, list):
+        for item in raw_remedies[:5]:
+            if isinstance(item, dict) and str(item.get("title") or "").strip():
+                remedies.append(
+                    {
+                        "title": str(item.get("title")).strip(),
+                        "instructions": str(item.get("instructions") or "").strip(),
+                        "why_it_helps": str(item.get("why_it_helps") or "").strip(),
+                    }
+                )
+
+    if not remedies:
+        raise AIServiceError("AI wellness guide returned incomplete remedy details.")
+
+    precautions = [
+        str(p).strip()
+        for p in (parsed.get("precautions") or [])
+        if str(p).strip()
+    ][:4]
+    when_to_see_doctor = [
+        str(w).strip()
+        for w in (parsed.get("when_to_see_doctor") or [])
+        if str(w).strip()
+    ][:4]
+
+    if not when_to_see_doctor:
+        when_to_see_doctor = [
+            "Symptoms worsen or do not improve after 2–3 days.",
+            "High fever, severe pain, dizziness, or breathing difficulty develops.",
+        ]
+
+    return {
+        "condition_summary": condition_summary,
+        "remedies": remedies,
+        "precautions": precautions,
+        "when_to_see_doctor": when_to_see_doctor,
+        "disclaimer": MEDICAL_DISCLAIMER,
         "model_used": settings.GROQ_MODEL_NAME,
     }

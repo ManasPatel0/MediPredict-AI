@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api, { extractApiError } from "../services/api";
 import { useAuth } from "../context/useAuth";
+import { useUserLocation } from "../context/useLocationContext";
 import {
   classifyBloodPressure,
   classifyBmi,
@@ -24,6 +25,7 @@ import {
 
 function Dashboard() {
   const { user: contextUser, refreshUser } = useAuth();
+  const { userLocation, openLocationPrompt } = useUserLocation();
   const [user, setUser] = useState(contextUser);
   const [predictions, setPredictions] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -395,6 +397,19 @@ function Dashboard() {
               <div className="profile-item">
                 <span>Patient Account ID</span>
                 <strong>#{user?.id}</strong>
+              </div>
+              <div className="profile-item">
+                <span>Saved Location</span>
+                <div className="inline-edit-value">
+                  <strong>{userLocation ? userLocation.label.split(",")[0] : "Not set"}</strong>
+                  <button
+                    type="button"
+                    className="link-inline-btn"
+                    onClick={openLocationPrompt}
+                  >
+                    {userLocation ? "Change" : "Set"}
+                  </button>
+                </div>
               </div>
             </div>
           </div>

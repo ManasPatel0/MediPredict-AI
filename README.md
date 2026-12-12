@@ -28,8 +28,8 @@ MediPredict AI is a full-stack healthcare predictive analytics platform built wi
 - **AI Health Prediction & Explanations:** Analyzes `Age`, `Gender`, `BMI`, `Glucose`, and `Blood Pressure` via the Groq OpenAI-compatible inference API (`openai/gpt-oss-20b`), returning a plain-language screening indicator, risk level (`Low`, `Moderate`, `Elevated`), understandable clinical reasoning, lifestyle recommendations, suggested medical specialty, and an explicit medical disclaimer.
 - **Honest Confidence Handling:** Generative LLM assessments omit calibrated numerical confidence (`confidence = null`) instead of fabricating probabilities; numerical confidence bars are rendered only when a record contains a stored numerical confidence value.
 - **Prediction History:** User-scoped screening records ordered newest-first with search/filtering, vital status classification badges, saved explanations/recommendations, and record deletion.
-- **AI Healthcare Assistant (`/assistant`):** Persistent conversational assistant (`POST /chat`, `GET /chat/history`, `DELETE /chat/history`) with optional latest-screening context sharing, follow-up question suggestions, and automatic urgent/emergency symptom notices.
-- **Genuine Hospital Recommendations & Map (`/hospitals`):** Queries live **OpenStreetMap** providers (Overpass API, Nominatim POI search, and Photon API — no fabricated hospital records) using a city/address or browser GPS geolocation, ranking real facilities by distance and medical focus and plotting them on an interactive **Leaflet** map with OpenStreetMap directions.
+- **AI Healthcare Assistant & Guided Care Flow (`/assistant`):** Post-login location setup (GPS or city), two-pane workspace where the chatbot talks through symptoms (English/Hindi/Hinglish), identifies potential non-diagnostic wellness issues, and asks whether to view **Home Remedies** (`POST /chat/remedies`) in a dedicated side panel or **Nearby Hospitals & Route Map** based on current location (urgent/critical symptoms route directly to hospital care).
+- **Genuine Hospital Recommendations & Route Map (`/hospitals`):** Queries live **OpenStreetMap** providers (Overpass API, Nominatim Geocoding/POI, Photon API, and OSRM street-level routing — no fabricated hospital records), plotting real facilities and driving routes on an interactive **Leaflet** map.
 
 ---
 
@@ -206,17 +206,20 @@ Open `http://localhost:5173` in your browser.
 | `GET` | `/history/{id}` | Bearer JWT | Fetch a single user-owned prediction record |
 | `DELETE` | `/history/{id}` | Bearer JWT | Delete a user-owned prediction record |
 
-### AI Healthcare Chatbot
+### AI Healthcare Chatbot & Remedies
 | Method | Endpoint | Auth | Description |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/chat` | Bearer JWT | Send message (with optional latest/specific screening context), returns reply, suggestions, and emergency notices |
+| `POST` | `/chat` | Bearer JWT | Discuss symptoms/questions; returns triage severity, permission prompt flag, and suggestions |
+| `POST` | `/chat/remedies` | Bearer JWT | Generate structured non-pharmacological home remedies for non-critical symptoms |
 | `GET` | `/chat/history` | Bearer JWT | Retrieve saved user conversation messages |
 | `DELETE` | `/chat/history` | Bearer JWT | Clear user's chat history |
 
-### Hospital Recommendations (OpenStreetMap)
+### Hospital Recommendations & Routing (OpenStreetMap)
 | Method | Endpoint | Auth | Description |
 | :--- | :--- | :--- | :--- |
+| `GET` | `/hospitals/geocode` | Bearer JWT | Geocode a city or address to coordinates via OpenStreetMap Nominatim |
 | `GET` | `/hospitals/nearby` | Bearer JWT | Query by `location` or `lat`+`lon`, `radius_km` (1–25), optional `specialty`, and `limit` |
+| `GET` | `/hospitals/route` | Bearer JWT | Compute street-level driving route geometry and ETA via OpenStreetMap OSRM |
 
 ---
 

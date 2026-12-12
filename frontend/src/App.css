@@ -2704,10 +2704,533 @@
 }
 
 /* =========================
+   LOCATION MODAL & NAV PILL
+========================= */
+
+.nav-location-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid #bae6fd;
+  background: #f0f9ff;
+  color: #0369a1;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.16s ease;
+}
+
+.nav-location-pill:hover {
+  background: #e0f2fe;
+}
+
+.location-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.location-modal-card {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-xl);
+  padding: 32px;
+  box-shadow: var(--shadow-lg);
+}
+
+.modal-close-btn {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.location-modal-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--bg-teal-soft);
+  color: var(--brand-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
+.location-modal-card h2 {
+  font-size: 22px;
+  margin-bottom: 8px;
+}
+
+.location-modal-desc {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin-bottom: 20px;
+  line-height: 1.55;
+}
+
+.location-gps-btn {
+  width: 100%;
+}
+
+.location-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.location-divider::before,
+.location-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border-light);
+}
+
+.location-manual-form {
+  display: flex;
+  gap: 10px;
+}
+
+.location-manual-form input {
+  flex: 1;
+  padding: 11px 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+}
+
+.location-manual-form input:focus {
+  outline: none;
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+}
+
+.location-modal-error {
+  margin-top: 14px;
+}
+
+.location-modal-footer {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-light);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.location-privacy-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* =========================
+   TWO-PANE GUIDED CARE HUB
+========================= */
+
+.care-split-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 22px;
+  align-items: start;
+}
+
+.triage-permission-card {
+  padding: 16px 20px;
+  background: #f0fdfa;
+  border-top: 1px solid #99f6e4;
+}
+
+.triage-permission-header p {
+  font-size: 13px;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+
+.triage-permission-header small {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.triage-choice-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.triage-choice-btn {
+  flex: 1;
+  min-width: 170px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.triage-choice-btn:hover,
+.triage-choice-btn.active {
+  border-color: var(--brand-primary);
+  background: #ecfdf5;
+  color: var(--brand-primary);
+}
+
+.triage-choice-btn.primary {
+  background: var(--brand-primary);
+  border-color: var(--brand-primary);
+  color: #ffffff;
+}
+
+.triage-choice-btn.primary:hover {
+  background: var(--brand-primary-hover);
+  color: #ffffff;
+}
+
+.care-outcome-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+.care-panel-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border-light);
+}
+
+.care-tab-btn {
+  border: none;
+  background: transparent;
+  padding: 13px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: color 0.16s ease, background-color 0.16s ease;
+}
+
+.care-tab-btn:hover:not(:disabled) {
+  color: var(--brand-primary);
+  background: #ffffff;
+}
+
+.care-tab-btn.active {
+  color: var(--brand-primary);
+  background: #ffffff;
+  border-bottom-color: var(--brand-primary);
+}
+
+.care-tab-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.care-overview-card,
+.care-remedies-panel,
+.care-hospitals-panel {
+  padding: 22px;
+}
+
+.care-location-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  border-radius: var(--radius-md);
+  margin-bottom: 18px;
+}
+
+.care-loc-icon {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #0284c7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.care-loc-details {
+  flex: 1;
+}
+
+.care-loc-details strong {
+  display: block;
+  font-size: 14px;
+}
+
+.care-steps-guide h3 {
+  font-size: 16px;
+  margin-bottom: 10px;
+}
+
+.care-steps-guide ol {
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.care-detected-box {
+  margin-top: 18px;
+  padding: 16px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+}
+
+.care-detected-box span {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.care-detected-box strong {
+  font-size: 15px;
+  color: var(--brand-primary);
+}
+
+.care-panel-state {
+  text-align: center;
+  padding: 36px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.care-panel-state p {
+  font-size: 13px;
+  color: var(--text-secondary);
+  max-width: 360px;
+}
+
+.remedy-header-box {
+  margin-bottom: 16px;
+}
+
+.remedy-header-box h2 {
+  font-size: 20px;
+}
+
+.remedy-cards-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.remedy-item-card {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+}
+
+.remedy-item-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.remedy-num {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  border-radius: 7px;
+  background: var(--brand-primary);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.remedy-item-head h3 {
+  font-size: 15px;
+}
+
+.remedy-item-card p {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.55;
+  margin-bottom: 5px;
+}
+
+.remedy-item-card small {
+  font-size: 12px;
+  color: var(--brand-primary);
+}
+
+.remedy-list-box {
+  padding: 13px 15px;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+  margin-bottom: 12px;
+}
+
+.remedy-list-box.warning {
+  background: var(--warning-bg);
+  border-color: var(--warning-border);
+}
+
+.remedy-list-box h4 {
+  font-size: 13px;
+  margin-bottom: 7px;
+}
+
+.remedy-list-box ul {
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.primary-btn.full-width {
+  width: 100%;
+  margin-top: 14px;
+}
+
+.care-hospitals-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.care-hospitals-topbar > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.care-hospitals-topbar strong {
+  font-size: 15px;
+}
+
+.care-hospitals-topbar span {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.care-map-box {
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+
+.care-map-box .hospital-leaflet-map {
+  height: 290px;
+}
+
+.route-summary-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  background: #f0f9ff;
+  border-top: 1px solid #bae6fd;
+}
+
+.route-summary-strip > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.route-summary-strip strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.route-summary-strip span {
+  font-size: 12px;
+  color: #0369a1;
+  font-weight: 600;
+}
+
+.care-hospital-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 280px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.hospital-card.compact {
+  padding: 13px 15px;
+}
+
+/* =========================
    RESPONSIVE BREAKPOINTS
 ========================= */
 
 @media (max-width: 1024px) {
+  .care-split-grid {
+    grid-template-columns: 1fr;
+  }
+
   .hero-grid {
     grid-template-columns: 1fr;
     gap: 32px;

@@ -1,6 +1,14 @@
-from .chat import ChatMessageResponse, ChatReplyResponse, ChatRequest
+from .chat import (
+    ChatMessageResponse,
+    ChatReplyResponse,
+    ChatRequest,
+    RemedyItem,
+    RemedyRequest,
+    RemedyResponse,
+)
 from .hospital import (
     HospitalItem,
+    HospitalRouteResponse,
     HospitalSearchCenter,
     HospitalSearchResponse,
 )
@@ -24,7 +32,11 @@ __all__ = [
     "ChatRequest",
     "ChatMessageResponse",
     "ChatReplyResponse",
+    "RemedyRequest",
+    "RemedyItem",
+    "RemedyResponse",
     "HospitalItem",
+    "HospitalRouteResponse",
     "HospitalSearchCenter",
     "HospitalSearchResponse",
 ]

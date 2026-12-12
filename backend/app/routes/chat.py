@@ -9,9 +9,15 @@ from app.database.database import get_db
 from app.models.chat_message import ChatMessage
 from app.models.prediction import Prediction
 from app.models.user import User
-from app.schemas.chat import ChatMessageResponse, ChatReplyResponse, ChatRequest
+from app.schemas.chat import (
+    ChatMessageResponse,
+    ChatReplyResponse,
+    ChatRequest,
+    RemedyRequest,
+    RemedyResponse,
+)
 from ml.ai_engine import AIServiceError
-from ml.services import get_ai_chat_reply
+from ml.services import get_ai_chat_reply, get_ai_home_remedies
 
 router = APIRouter(tags=["AI Healthcare Chatbot"])
 
@@ -119,6 +125,10 @@ def send_chat_message(
 
     return ChatReplyResponse(
         reply=ai_result["reply"],
+        likely_issue=ai_result.get("likely_issue"),
+        severity=ai_result.get("severity", "general"),
+        ask_permission=ai_result.get("ask_permission", False),
+        recommended_specialty=ai_result.get("recommended_specialty"),
         disclaimer=ai_result["disclaimer"],
         emergency_notice=ai_result["emergency_notice"],
         emergency_flagged=ai_result["emergency_flagged"],
@@ -129,6 +139,46 @@ def send_chat_message(
         assistant_message_id=assistant_msg.id,
         created_at=assistant_msg.created_at,
     )
+
+
+@router.post("/chat/remedies", response_model=RemedyResponse)
+def generate_home_remedies(
+    payload: RemedyRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    patient_context = None
+    if payload.include_latest_context:
+        latest = (
+            db.query(Prediction)
+            .filter(Prediction.user_id == current_user.id)
+            .order_by(Prediction.id.desc())
+            .first()
+        )
+        if latest is not None:
+            patient_context = {
+                "age": latest.age,
+                "gender": latest.gender,
+                "bmi": latest.bmi,
+                "glucose_mg_dl": latest.glucose,
+                "systolic_bp_mmhg": latest.blood_pressure,
+            }
+
+    try:
+        return get_ai_home_remedies(
+            issue_summary=payload.issue_summary,
+            patient_context=patient_context,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+    except AIServiceError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
 
 
 @router.get("/chat/history", response_model=List[ChatMessageResponse])

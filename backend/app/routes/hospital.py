@@ -7,11 +7,17 @@ from app.auth.dependencies import get_current_user
 from app.database.database import get_db
 from app.models.prediction import Prediction
 from app.models.user import User
-from app.schemas.hospital import HospitalSearchResponse
+from app.schemas.hospital import (
+    HospitalRouteResponse,
+    HospitalSearchCenter,
+    HospitalSearchResponse,
+)
 from app.services.hospital_service import (
     HospitalLookupError,
     LocationNotFoundError,
     find_nearby_hospitals,
+    geocode_location,
+    get_hospital_route,
 )
 
 router = APIRouter(tags=["Hospital Recommendations"])
@@ -72,3 +78,39 @@ def get_nearby_hospitals(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=str(exc),
         ) from exc
+
+
+@router.get("/hospitals/geocode", response_model=HospitalSearchCenter)
+def geocode_user_location(
+    location: str = Query(..., min_length=2, max_length=200),
+    current_user: User = Depends(get_current_user),
+):
+    try:
+        lat, lon, display_name = geocode_location(location)
+        return HospitalSearchCenter(lat=lat, lon=lon, display_name=display_name)
+    except LocationNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+    except HospitalLookupError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+
+
+@router.get("/hospitals/route", response_model=HospitalRouteResponse)
+def get_route_to_hospital(
+    from_lat: float = Query(..., ge=-90.0, le=90.0),
+    from_lon: float = Query(..., ge=-180.0, le=180.0),
+    to_lat: float = Query(..., ge=-90.0, le=90.0),
+    to_lon: float = Query(..., ge=-180.0, le=180.0),
+    current_user: User = Depends(get_current_user),
+):
+    return get_hospital_route(
+        from_lat=from_lat,
+        from_lon=from_lon,
+        to_lat=to_lat,
+        to_lon=to_lon,
+    )

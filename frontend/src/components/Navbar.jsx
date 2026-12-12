@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
+import { useUserLocation } from "../context/useLocationContext";
 import {
   CloseIcon,
   LogoutIcon,
+  MapPinIcon,
   MedicalCrossIcon,
   MenuIcon,
 } from "./Icons";
@@ -11,10 +13,12 @@ import {
 function Navbar() {
   const navigate = useNavigate();
   const { isAuthenticated, user, logout } = useAuth();
+  const { userLocation, openLocationPrompt, clearLocation } = useUserLocation();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const handleLogout = () => {
     setMenuOpen(false);
+    clearLocation();
     logout();
     navigate("/login", { replace: true });
   };
@@ -25,6 +29,9 @@ function Navbar() {
     isActive ? "nav-link active" : "nav-link";
 
   const userInitial = user?.full_name?.trim()?.charAt(0).toUpperCase() || "U";
+  const shortLoc = userLocation?.label
+    ? userLocation.label.split(",")[0].slice(0, 18)
+    : "Set Location";
 
   return (
     <header className="navbar">
@@ -59,6 +66,13 @@ function Navbar() {
           {isAuthenticated ? (
             <>
               <NavLink
+                to="/assistant"
+                className={navClass}
+                onClick={closeMenu}
+              >
+                Care Assistant
+              </NavLink>
+              <NavLink
                 to="/dashboard"
                 className={navClass}
                 onClick={closeMenu}
@@ -71,14 +85,24 @@ function Navbar() {
               <NavLink to="/history" className={navClass} onClick={closeMenu}>
                 History
               </NavLink>
-              <NavLink to="/assistant" className={navClass} onClick={closeMenu}>
-                AI Assistant
-              </NavLink>
               <NavLink to="/hospitals" className={navClass} onClick={closeMenu}>
                 Hospitals
               </NavLink>
 
               <div className="nav-user-group">
+                <button
+                  type="button"
+                  className="nav-location-pill"
+                  onClick={() => {
+                    closeMenu();
+                    openLocationPrompt();
+                  }}
+                  title={userLocation?.label || "Set your current location"}
+                >
+                  <MapPinIcon size={14} />
+                  <span>{shortLoc}</span>
+                </button>
+
                 {user?.full_name && (
                   <span className="nav-user-pill" title={user.email}>
                     <span className="nav-user-avatar">{userInitial}</span>

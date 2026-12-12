@@ -44,10 +44,12 @@ function HospitalMap({
   hospitals,
   selectedHospitalId,
   onSelectHospital,
+  routeCoords = [],
 }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const layerGroupRef = useRef(null);
+  const routeLayerRef = useRef(null);
   const markerMapRef = useRef(new Map());
 
   useEffect(() => {
@@ -65,14 +67,17 @@ function HospitalMap({
     }).addTo(map);
 
     const group = L.layerGroup().addTo(map);
+    const routeGroup = L.layerGroup().addTo(map);
 
     mapRef.current = map;
     layerGroupRef.current = group;
+    routeLayerRef.current = routeGroup;
 
     return () => {
       map.remove();
       mapRef.current = null;
       layerGroupRef.current = null;
+      routeLayerRef.current = null;
     };
   }, []);
 
@@ -89,7 +94,7 @@ function HospitalMap({
     const centerMarker = L.marker([center.lat, center.lon], {
       icon: createPinIcon("center", "•"),
     }).bindPopup(
-      `<strong>Search Location</strong><br/>${escapeHtml(center.display_name)}`
+      `<strong>Your Location</strong><br/>${escapeHtml(center.display_name)}`
     );
     centerMarker.addTo(group);
     bounds.push([center.lat, center.lon]);
@@ -142,10 +147,26 @@ function HospitalMap({
   }, [center, hospitals, selectedHospitalId, onSelectHospital]);
 
   useEffect(() => {
+    const map = mapRef.current;
+    const routeGroup = routeLayerRef.current;
+    if (!map || !routeGroup) return;
+
+    routeGroup.clearLayers();
+    if (Array.isArray(routeCoords) && routeCoords.length >= 2) {
+      const polyline = L.polyline(routeCoords, {
+        color: "#0284c7",
+        weight: 5,
+        opacity: 0.85,
+      });
+      polyline.addTo(routeGroup);
+      map.fitBounds(polyline.getBounds(), { padding: [44, 44], maxZoom: 16 });
+    }
+  }, [routeCoords]);
+
+  useEffect(() => {
     if (!selectedHospitalId || !mapRef.current) return;
     const marker = markerMapRef.current.get(selectedHospitalId);
     if (marker) {
-      mapRef.current.panTo(marker.getLatLng(), { animate: true });
       marker.openPopup();
     }
   }, [selectedHospitalId]);
@@ -154,7 +175,7 @@ function HospitalMap({
     <div
       ref={containerRef}
       className="hospital-leaflet-map"
-      aria-label="Interactive OpenStreetMap showing nearby hospitals"
+      aria-label="Interactive OpenStreetMap showing nearby hospitals and route"
     />
   );
 }

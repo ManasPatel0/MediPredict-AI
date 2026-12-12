@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import api, { extractApiError } from "../services/api";
+import { useUserLocation } from "../context/useLocationContext";
 import HospitalMap from "../components/HospitalMap";
 import {
   ActivityPulseIcon,
@@ -25,37 +26,77 @@ const SPECIALTY_OPTIONS = [
 function Hospitals() {
   const [searchParams] = useSearchParams();
   const initialSpecialty = searchParams.get("specialty") || "";
+  const { userLocation } = useUserLocation();
 
-  const [locationQuery, setLocationQuery] = useState("");
+  const [locationQuery, setLocationQuery] = useState(
+    () => userLocation?.label || ""
+  );
   const [radiusKm, setRadiusKm] = useState("10");
   const [specialty, setSpecialty] = useState(initialSpecialty);
 
   const [result, setResult] = useState(null);
   const [selectedHospitalId, setSelectedHospitalId] = useState(null);
+  const [routeInfo, setRouteInfo] = useState(null);
+  const [loadingRoute, setLoadingRoute] = useState(false);
+
   const [loading, setLoading] = useState(false);
   const [locating, setLocating] = useState(false);
   const [error, setError] = useState("");
 
-  const fetchHospitals = useCallback(async (params) => {
-    setLoading(true);
-    setError("");
+  const loadRouteForHospital = useCallback(async (center, hospital) => {
+    if (!center || !hospital) return;
+    setLoadingRoute(true);
     try {
-      const response = await api.get("/hospitals/nearby", { params });
-      setResult(response.data);
-      const firstId = response.data?.hospitals?.[0]?.id || null;
-      setSelectedHospitalId(firstId);
-    } catch (err) {
-      setError(
-        extractApiError(
-          err,
-          "Unable to fetch nearby hospitals from OpenStreetMap right now."
-        )
-      );
-      setResult(null);
+      const res = await api.get("/hospitals/route", {
+        params: {
+          from_lat: center.lat,
+          from_lon: center.lon,
+          to_lat: hospital.lat,
+          to_lon: hospital.lon,
+        },
+      });
+      setRouteInfo(res.data);
+    } catch {
+      setRouteInfo(null);
     } finally {
-      setLoading(false);
+      setLoadingRoute(false);
     }
   }, []);
+
+  const fetchHospitals = useCallback(
+    async (params) => {
+      setLoading(true);
+      setError("");
+      setRouteInfo(null);
+      try {
+        const response = await api.get("/hospitals/nearby", { params });
+        setResult(response.data);
+        const first = response.data?.hospitals?.[0] || null;
+        setSelectedHospitalId(first?.id || null);
+        if (first && response.data?.query_center) {
+          loadRouteForHospital(response.data.query_center, first);
+        }
+      } catch (err) {
+        setError(
+          extractApiError(
+            err,
+            "Unable to fetch nearby hospitals from OpenStreetMap right now."
+          )
+        );
+        setResult(null);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [loadRouteForHospital]
+  );
+
+  const handleSelectHospital = (hospital) => {
+    setSelectedHospitalId(hospital.id);
+    if (result?.query_center) {
+      loadRouteForHospital(result.query_center, hospital);
+    }
+  };
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -106,6 +147,22 @@ function Hospitals() {
     }
   }, [initialSpecialty]);
 
+  useEffect(() => {
+    if (userLocation && !result && !loading) {
+      const params = {
+        lat: userLocation.lat,
+        lon: userLocation.lon,
+        location: userLocation.label,
+        radius_km: Number(radiusKm),
+      };
+      if (initialSpecialty) params.specialty = initialSpecialty;
+      fetchHospitals(params);
+    }
+  }, [userLocation, result, loading, radiusKm, initialSpecialty, fetchHospitals]);
+
+  const selectedHospital =
+    result?.hospitals?.find((h) => h.id === selectedHospitalId) || null;
+
   return (
     <div className="hospitals-page">
       <section className="page-hero-card compact">
@@ -114,7 +171,7 @@ function Hospitals() {
           <h1>Hospital Recommendations &amp; Map</h1>
           <p>
             Search real nearby hospitals and clinics powered by live
-            OpenStreetMap data with interactive map markers and directions.
+            OpenStreetMap data with interactive route mapping and directions.
           </p>
         </div>
 
@@ -235,7 +292,7 @@ function Hospitals() {
                     <article
                       key={hospital.id}
                       className={`hospital-card ${isSelected ? "selected" : ""}`}
-                      onClick={() => setSelectedHospitalId(hospital.id)}
+                      onClick={() => handleSelectHospital(hospital)}
                     >
                       <div className="hospital-card-top">
                         <div className="hospital-rank-title">
@@ -327,8 +384,44 @@ function Hospitals() {
                   center={result.query_center}
                   hospitals={result.hospitals}
                   selectedHospitalId={selectedHospitalId}
-                  onSelectHospital={setSelectedHospitalId}
+                  onSelectHospital={(id) => {
+                    const found = result.hospitals.find((h) => h.id === id);
+                    if (found) handleSelectHospital(found);
+                  }}
+                  routeCoords={routeInfo?.coordinates || []}
                 />
+                {selectedHospital && (
+                  <div className="route-summary-strip">
+                    <div>
+                      <strong>Route to {selectedHospital.name}</strong>
+                      <span>
+                        {loadingRoute
+                          ? "Calculating route..."
+                          : routeInfo
+                          ? `${routeInfo.distance_km} km${
+                              routeInfo.duration_minutes
+                                ? ` • ~${Math.round(
+                                    routeInfo.duration_minutes
+                                  )} min drive`
+                                : ""
+                            }`
+                          : `${selectedHospital.distance_km} km straight line`}
+                      </span>
+                    </div>
+                    <a
+                      href={
+                        routeInfo?.external_directions_url ||
+                        selectedHospital.directions_url
+                      }
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="hospital-action-link primary"
+                    >
+                      <CompassIcon size={13} />
+                      <span>Open Route on Map</span>
+                    </a>
+                  </div>
+                )}
                 <div className="hospital-map-caption">
                   <InfoCircleIcon size={15} />
                   <span>{result.guidance_note}</span>

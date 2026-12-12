@@ -31,6 +31,10 @@ class ChatMessageResponse(BaseModel):
 
 class ChatReplyResponse(BaseModel):
     reply: str
+    likely_issue: Optional[str] = None
+    severity: Literal["general", "non_critical", "critical"] = "general"
+    ask_permission: bool = False
+    recommended_specialty: Optional[str] = "General Practice"
     disclaimer: str
     emergency_notice: str
     emergency_flagged: bool = False
@@ -40,3 +44,31 @@ class ChatReplyResponse(BaseModel):
     user_message_id: int
     assistant_message_id: int
     created_at: datetime
+
+
+class RemedyRequest(BaseModel):
+    issue_summary: str = Field(..., min_length=2, max_length=1000)
+    include_latest_context: bool = True
+
+    @field_validator("issue_summary")
+    @classmethod
+    def validate_issue(cls, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 2:
+            raise ValueError("Please describe the symptom or issue.")
+        return cleaned
+
+
+class RemedyItem(BaseModel):
+    title: str
+    instructions: str
+    why_it_helps: str
+
+
+class RemedyResponse(BaseModel):
+    condition_summary: str
+    remedies: List[RemedyItem]
+    precautions: List[str]
+    when_to_see_doctor: List[str]
+    disclaimer: str
+    model_used: str

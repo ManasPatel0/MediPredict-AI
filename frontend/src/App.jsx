@@ -5,6 +5,7 @@ import { Routes, Route, Link } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import ProtectedRoute from "./components/ProtectedRoute";
+import LocationPromptModal from "./components/LocationPromptModal";
 
 import Home from "./pages/Home";
 import Login from "./pages/Login";
@@ -40,6 +41,7 @@ function App() {
   return (
     <div className="app-shell">
       <Navbar />
+      <LocationPromptModal />
 
       <main className="main-content">
         <Suspense

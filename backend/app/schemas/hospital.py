@@ -35,3 +35,11 @@ class HospitalSearchResponse(BaseModel):
     guidance_note: str
     total_found: int
     hospitals: List[HospitalItem]
+
+
+class HospitalRouteResponse(BaseModel):
+    coordinates: List[List[float]]
+    distance_km: float
+    duration_minutes: Optional[float] = None
+    route_source: str
+    external_directions_url: str

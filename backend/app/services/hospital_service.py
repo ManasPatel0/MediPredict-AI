@@ -438,3 +438,57 @@ def find_nearby_hospitals(
         "total_found": len(final_hospitals),
         "hospitals": final_hospitals,
     }
+
+
+def get_hospital_route(
+    from_lat: float,
+    from_lon: float,
+    to_lat: float,
+    to_lon: float,
+) -> Dict[str, Any]:
+    """Fetch street-level route geometry and ETA from OpenStreetMap OSRM."""
+    external_url = (
+        f"https://www.openstreetmap.org/directions?from={from_lat},{from_lon}"
+        f"&to={to_lat},{to_lon}"
+    )
+
+    try:
+        resp = httpx.get(
+            f"https://router.project-osrm.org/route/v1/driving/{from_lon},{from_lat};{to_lon},{to_lat}",
+            params={"overview": "full", "geometries": "geojson"},
+            headers=OSM_HEADERS,
+            timeout=8.0,
+        )
+        if resp.status_code == 200:
+            data = resp.json()
+            routes = data.get("routes") or []
+            if routes:
+                best = routes[0]
+                raw_coords = (best.get("geometry") or {}).get("coordinates") or []
+                # Convert GeoJSON [lon, lat] -> Leaflet [lat, lon]
+                lat_lon_coords = [
+                    [float(pt[1]), float(pt[0])]
+                    for pt in raw_coords
+                    if isinstance(pt, (list, tuple)) and len(pt) >= 2
+                ]
+                if len(lat_lon_coords) >= 2:
+                    dist_km = round(float(best.get("distance", 0.0)) / 1000.0, 2)
+                    duration_min = round(float(best.get("duration", 0.0)) / 60.0, 1)
+                    return {
+                        "coordinates": lat_lon_coords,
+                        "distance_km": dist_km,
+                        "duration_minutes": duration_min,
+                        "route_source": "OpenStreetMap OSRM",
+                        "external_directions_url": external_url,
+                    }
+    except Exception:
+        pass
+
+    straight_km = haversine_km(from_lat, from_lon, to_lat, to_lon)
+    return {
+        "coordinates": [[from_lat, from_lon], [to_lat, to_lon]],
+        "distance_km": straight_km,
+        "duration_minutes": None,
+        "route_source": "Direct Distance Reference (OpenStreetMap Directions link available)",
+        "external_directions_url": external_url,
+    }

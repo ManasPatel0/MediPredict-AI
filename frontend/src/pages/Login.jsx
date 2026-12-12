@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import api, { extractApiError } from "../services/api";
 import { useAuth } from "../context/useAuth";
+import { useUserLocation } from "../context/useLocationContext";
 import { validateEmail } from "../utils/healthMetrics";
 import {
   AlertTriangleIcon,
@@ -15,6 +16,7 @@ function Login() {
   const location = useLocation();
   const { isAuthenticated, loginWithToken, sessionMessage, clearSessionMessage } =
     useAuth();
+  const { userLocation, openLocationPrompt } = useUserLocation();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -25,10 +27,10 @@ function Login() {
   const [loading, setLoading] = useState(false);
 
   if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to="/assistant" replace />;
   }
 
-  const fromPath = location.state?.from?.pathname || "/dashboard";
+  const fromPath = location.state?.from?.pathname || "/assistant";
 
   const validateForm = () => {
     const errors = {};
@@ -59,6 +61,9 @@ function Login() {
       });
 
       loginWithToken(response.data.access_token);
+      if (!userLocation) {
+        openLocationPrompt();
+      }
       navigate(fromPath, { replace: true });
     } catch (err) {
       setError(

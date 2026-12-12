@@ -4,19 +4,19 @@ const METRIC_CONFIG = {
   glucose: {
     label: "Glucose",
     unit: "mg/dL",
-    color: "#0f766e",
+    color: "#2dd4bf",
     accessor: (p) => Number(p.glucose),
   },
   blood_pressure: {
     label: "Blood Pressure",
     unit: "mmHg",
-    color: "#0284c7",
+    color: "#38bdf8",
     accessor: (p) => Number(p.blood_pressure),
   },
   bmi: {
     label: "BMI",
     unit: "kg/m²",
-    color: "#059669",
+    color: "#34d399",
     accessor: (p) => Number(p.bmi),
   },
 };
@@ -126,8 +126,8 @@ function VitalsTrendChart({ predictions }) {
           </linearGradient>
         </defs>
 
-        <line x1="20" y1="135" x2="460" y2="135" stroke="#e2e8f0" strokeWidth="1" />
-        <line x1="20" y1="75" x2="460" y2="75" stroke="#f1f5f9" strokeDasharray="4 4" />
+        <line x1="20" y1="135" x2="460" y2="135" stroke="rgba(148, 163, 184, 0.28)" strokeWidth="1" />
+        <line x1="20" y1="75" x2="460" y2="75" stroke="rgba(148, 163, 184, 0.16)" strokeDasharray="4 4" />
 
         {areaPath && <path d={areaPath} fill="url(#trendAreaFill)" />}
         {points.length > 1 && (
@@ -154,7 +154,7 @@ function VitalsTrendChart({ predictions }) {
                 cx={pt.x}
                 cy={pt.y}
                 r={isActive ? 7 : 5}
-                fill="#ffffff"
+                fill="var(--bg-surface-solid)"
                 stroke={cfg.color}
                 strokeWidth={isActive ? 3.5 : 2.5}
               />
@@ -163,7 +163,7 @@ function VitalsTrendChart({ predictions }) {
                 y="147"
                 textAnchor="middle"
                 fontSize="10"
-                fill="#64748b"
+                fill="var(--text-muted)"
               >
                 #{pt.id}
               </text>

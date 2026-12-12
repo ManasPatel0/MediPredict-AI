@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
 import { useLanguage } from "../context/useLanguage";
+import { useTheme } from "../context/useTheme";
 import { useUserLocation } from "../context/useLocationContext";
 import LanguageSwitcher from "./LanguageSwitcher";
 import {
@@ -10,12 +11,15 @@ import {
   MapPinIcon,
   MedicalCrossIcon,
   MenuIcon,
+  MoonIcon,
+  SunIcon,
 } from "./Icons";
 
 function Navbar() {
   const navigate = useNavigate();
   const { isAuthenticated, user, logout } = useAuth();
   const { t } = useLanguage();
+  const { theme, toggleTheme } = useTheme();
   const { userLocation, openLocationPrompt, clearLocation } = useUserLocation();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -93,6 +97,24 @@ function Navbar() {
               </NavLink>
 
               <div className="nav-user-group">
+                <button
+                  type="button"
+                  className="theme-toggle-btn"
+                  onClick={toggleTheme}
+                  title={
+                    theme === "aurora"
+                      ? "Switch to Ocean Sky theme"
+                      : "Switch to Midnight Aurora theme"
+                  }
+                  aria-label="Toggle color theme"
+                >
+                  {theme === "aurora" ? (
+                    <SunIcon size={15} />
+                  ) : (
+                    <MoonIcon size={15} />
+                  )}
+                </button>
+
                 <LanguageSwitcher variant="compact" />
 
                 <button
@@ -127,6 +149,23 @@ function Navbar() {
             </>
           ) : (
             <div className="nav-auth-group">
+              <button
+                type="button"
+                className="theme-toggle-btn"
+                onClick={toggleTheme}
+                title={
+                  theme === "aurora"
+                    ? "Switch to Ocean Sky theme"
+                    : "Switch to Midnight Aurora theme"
+                }
+                aria-label="Toggle color theme"
+              >
+                {theme === "aurora" ? (
+                  <SunIcon size={15} />
+                ) : (
+                  <MoonIcon size={15} />
+                )}
+              </button>
               <LanguageSwitcher variant="compact" />
               <NavLink to="/login" className={navClass} onClick={closeMenu}>
                 {t("navLogin")}

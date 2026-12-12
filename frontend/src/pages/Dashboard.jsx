@@ -26,6 +26,33 @@ import {
   UserProfileIcon,
 } from "../components/Icons";
 
+const WELLNESS_TIPS = [
+  {
+    id: "hydration",
+    tab: "Hydration",
+    title: "Consistent Daily Hydration",
+    body: "Drinking water evenly across the day supports healthy circulation, kidney clearance, and metabolic balance.",
+  },
+  {
+    id: "glucose",
+    tab: "Glucose Balance",
+    title: "Pair Fiber With Meals",
+    body: "Including vegetables, whole grains, and protein slows carbohydrate absorption and helps keep post-meal glucose steadier.",
+  },
+  {
+    id: "bp",
+    tab: "Blood Pressure",
+    title: "Monitor Sitting Readings Calmly",
+    body: "Rest quietly for 5 minutes with feet flat before measuring systolic blood pressure for accurate trend tracking.",
+  },
+  {
+    id: "activity",
+    tab: "Activity",
+    title: "150 Min Weekly Movement",
+    body: "Even brisk 20–30 minute daily walks support insulin sensitivity, healthy BMI, and cardiovascular resilience.",
+  },
+];
+
 function Dashboard() {
   const { user: contextUser, refreshUser } = useAuth();
   const { t } = useLanguage();
@@ -40,6 +67,7 @@ function Dashboard() {
   const [savingName, setSavingName] = useState(false);
   const [profileMsg, setProfileMsg] = useState("");
   const [expandedId, setExpandedId] = useState(null);
+  const [activeTipId, setActiveTipId] = useState("hydration");
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
@@ -120,6 +148,8 @@ function Dashboard() {
   const latest = predictions[0] || null;
   const recentList = predictions.slice(0, 4);
   const userInitial = user?.full_name?.trim()?.charAt(0).toUpperCase() || "U";
+  const activeTip =
+    WELLNESS_TIPS.find((tip) => tip.id === activeTipId) || WELLNESS_TIPS[0];
 
   return (
     <div className="dashboard-page">
@@ -441,6 +471,26 @@ function Dashboard() {
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* Interactive Wellness Insights Switcher */}
+      <section className="dashboard-wellness-strip">
+        <div className="wellness-tabs-row">
+          {WELLNESS_TIPS.map((tip) => (
+            <button
+              key={tip.id}
+              type="button"
+              className={`preset-pill ${activeTipId === tip.id ? "active" : ""}`}
+              onClick={() => setActiveTipId(tip.id)}
+            >
+              {tip.tab}
+            </button>
+          ))}
+        </div>
+        <div key={activeTip.id} className="wellness-tip-body fade-in">
+          <strong>{activeTip.title}</strong>
+          <p>{activeTip.body}</p>
         </div>
       </section>
 

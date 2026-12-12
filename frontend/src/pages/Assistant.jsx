@@ -545,12 +545,16 @@ function Assistant() {
                 ))}
 
                 {sending && (
-                  <div className="chat-bubble-row assistant">
+                  <div className="chat-bubble-row assistant fade-in">
                     <div className="chat-avatar">
                       <BrainSparkIcon size={17} />
                     </div>
                     <div className="chat-bubble typing">
-                      <span>{t("careSending")}</span>
+                      <div className="typing-dots" aria-label={t("careSending")}>
+                        <span />
+                        <span />
+                        <span />
+                      </div>
                     </div>
                   </div>
                 )}

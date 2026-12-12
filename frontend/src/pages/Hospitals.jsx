@@ -36,6 +36,7 @@ function Hospitals() {
   const [specialty, setSpecialty] = useState(initialSpecialty);
 
   const [result, setResult] = useState(null);
+  const [facilityFilter, setFacilityFilter] = useState("all");
   const [selectedHospitalId, setSelectedHospitalId] = useState(null);
   const [routeInfo, setRouteInfo] = useState(null);
   const [loadingRoute, setLoadingRoute] = useState(false);
@@ -161,8 +162,20 @@ function Hospitals() {
     }
   }, [userLocation, result, loading, radiusKm, initialSpecialty, fetchHospitals]);
 
+  const visibleHospitals = (result?.hospitals || []).filter((h) => {
+    if (facilityFilter === "hospital") {
+      return h.facility_type === "Hospital";
+    }
+    if (facilityFilter === "emergency") {
+      return h.emergency?.toLowerCase() === "yes";
+    }
+    return true;
+  });
+
   const selectedHospital =
-    result?.hospitals?.find((h) => h.id === selectedHospitalId) || null;
+    visibleHospitals.find((h) => h.id === selectedHospitalId) ||
+    visibleHospitals[0] ||
+    null;
 
   return (
     <div className="hospitals-page">
@@ -256,7 +269,7 @@ function Hospitals() {
           <div className="hospital-meta-bar">
             <div>
               <strong>
-                {result.total_found} {t("navHospitals")}
+                {visibleHospitals.length} / {result.total_found} {t("navHospitals")}
               </strong>{" "}
               <span>{result.query_center.display_name}</span>
               {result.specialty_focus && (
@@ -266,14 +279,40 @@ function Hospitals() {
             <small>{result.attribution}</small>
           </div>
 
-          {result.hospitals.length === 0 ? (
+          <div className="risk-filter-pills">
+            {[
+              { id: "all", label: "All Facilities" },
+              { id: "hospital", label: "Hospitals Only" },
+              { id: "emergency", label: "Emergency Tagged" },
+            ].map((pill) => (
+              <button
+                key={pill.id}
+                type="button"
+                className={`preset-pill ${
+                  facilityFilter === pill.id ? "active" : ""
+                }`}
+                onClick={() => setFacilityFilter(pill.id)}
+              >
+                {pill.label}
+              </button>
+            ))}
+          </div>
+
+          {visibleHospitals.length === 0 ? (
             <div className="empty-inline">
-              <h3>No tagged hospitals found within {result.radius_km} km</h3>
+              <h3>No matching facilities for this filter</h3>
+              <button
+                type="button"
+                className="secondary-btn small"
+                onClick={() => setFacilityFilter("all")}
+              >
+                Show All Facilities
+              </button>
             </div>
           ) : (
             <div className="hospital-split-layout">
               <div className="hospital-cards-list">
-                {result.hospitals.map((hospital, idx) => {
+                {visibleHospitals.map((hospital, idx) => {
                   const isSelected = hospital.id === selectedHospitalId;
                   return (
                     <article
@@ -351,10 +390,10 @@ function Hospitals() {
               <div className="hospital-map-panel">
                 <InAppRoutePanel
                   center={result.query_center}
-                  hospitals={result.hospitals}
+                  hospitals={visibleHospitals}
                   selectedHospital={selectedHospital}
                   onSelectHospitalById={(id) => {
-                    const found = result.hospitals.find((h) => h.id === id);
+                    const found = visibleHospitals.find((h) => h.id === id);
                     if (found) handleSelectHospital(found);
                   }}
                   routeInfo={routeInfo}

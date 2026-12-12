@@ -1,6 +1,6 @@
 import { lazy, Suspense } from "react";
 import "./App.css";
-import { Routes, Route, Link } from "react-router-dom";
+import { Routes, Route, Link, useLocation } from "react-router-dom";
 
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
@@ -38,75 +38,79 @@ function NotFoundPage() {
 }
 
 function App() {
+  const location = useLocation();
+
   return (
     <div className="app-shell">
       <Navbar />
       <LocationPromptModal />
 
       <main className="main-content">
-        <Suspense
-          fallback={
-            <div className="page-shell">
-              <div className="state-card">
-                <h2>Loading View...</h2>
-                <p>Preparing MediPredict AI workspace.</p>
+        <div key={location.pathname} className="route-stage">
+          <Suspense
+            fallback={
+              <div className="page-shell">
+                <div className="state-card">
+                  <h2>Loading View...</h2>
+                  <p>Preparing MediPredict AI workspace.</p>
+                </div>
               </div>
-            </div>
-          }
-        >
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/signup" element={<Signup />} />
+            }
+          >
+            <Routes location={location}>
+              <Route path="/" element={<Home />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/signup" element={<Signup />} />
 
-            <Route
-              path="/dashboard"
-              element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
-              }
-            />
+              <Route
+                path="/dashboard"
+                element={
+                  <ProtectedRoute>
+                    <Dashboard />
+                  </ProtectedRoute>
+                }
+              />
 
-            <Route
-              path="/predict"
-              element={
-                <ProtectedRoute>
-                  <Predict />
-                </ProtectedRoute>
-              }
-            />
+              <Route
+                path="/predict"
+                element={
+                  <ProtectedRoute>
+                    <Predict />
+                  </ProtectedRoute>
+                }
+              />
 
-            <Route
-              path="/history"
-              element={
-                <ProtectedRoute>
-                  <History />
-                </ProtectedRoute>
-              }
-            />
+              <Route
+                path="/history"
+                element={
+                  <ProtectedRoute>
+                    <History />
+                  </ProtectedRoute>
+                }
+              />
 
-            <Route
-              path="/assistant"
-              element={
-                <ProtectedRoute>
-                  <Assistant />
-                </ProtectedRoute>
-              }
-            />
+              <Route
+                path="/assistant"
+                element={
+                  <ProtectedRoute>
+                    <Assistant />
+                  </ProtectedRoute>
+                }
+              />
 
-            <Route
-              path="/hospitals"
-              element={
-                <ProtectedRoute>
-                  <Hospitals />
-                </ProtectedRoute>
-              }
-            />
+              <Route
+                path="/hospitals"
+                element={
+                  <ProtectedRoute>
+                    <Hospitals />
+                  </ProtectedRoute>
+                }
+              />
 
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
-        </Suspense>
+              <Route path="*" element={<NotFoundPage />} />
+            </Routes>
+          </Suspense>
+        </div>
       </main>
 
       <Footer />

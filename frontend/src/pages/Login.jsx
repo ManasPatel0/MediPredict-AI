@@ -4,12 +4,16 @@ import api, { extractApiError } from "../services/api";
 import { useAuth } from "../context/useAuth";
 import { useLanguage } from "../context/useLanguage";
 import { useUserLocation } from "../context/useLocationContext";
+import LanguageSwitcher from "../components/LanguageSwitcher";
 import { validateEmail } from "../utils/healthMetrics";
 import {
+  ActivityPulseIcon,
   AlertTriangleIcon,
+  CheckCircleIcon,
   EyeIcon,
   EyeOffIcon,
   MedicalCrossIcon,
+  ShieldCheckIcon,
 } from "../components/Icons";
 
 function Login() {
@@ -81,102 +85,140 @@ function Login() {
 
   return (
     <div className="auth-page">
-      <div className="auth-card">
-        <div className="auth-header">
-          <div className="auth-icon">
-            <MedicalCrossIcon size={24} />
+      <div className="auth-split-shell fade-in">
+        {/* Left Interactive Clinical Showcase */}
+        <div className="auth-showcase">
+          <div className="auth-showcase-glow" aria-hidden="true" />
+          <div className="auth-showcase-top">
+            <span className="hero-pill">
+              <ActivityPulseIcon size={15} />
+              <span>MediPredict AI</span>
+            </span>
+            <LanguageSwitcher variant="compact" />
           </div>
-          <h1>{t("loginTitle")}</h1>
-          <p>{t("loginSub")}</p>
+
+          <h2>{t("homeTitleStart")} {t("homeTitleAccent")}</h2>
+          <p>{t("homeSubtitle")}</p>
+
+          <ul className="auth-feature-list">
+            <li>
+              <CheckCircleIcon size={17} />
+              <span>{t("homeStep1Title")}: {t("homeStep1Desc")}</span>
+            </li>
+            <li>
+              <CheckCircleIcon size={17} />
+              <span>{t("homeStep2Title")}: {t("homeStep2Desc")}</span>
+            </li>
+            <li>
+              <CheckCircleIcon size={17} />
+              <span>{t("homeStep3Title")}: {t("homeStep3Desc")}</span>
+            </li>
+          </ul>
+
+          <div className="auth-showcase-badge">
+            <ShieldCheckIcon size={18} />
+            <span>{t("homeTrust1")}</span>
+          </div>
         </div>
 
-        {sessionMessage && !error && (
-          <div className="auth-warning" role="status">
-            <AlertTriangleIcon size={16} />
-            <span>{sessionMessage}</span>
-          </div>
-        )}
-
-        <form className="auth-form" onSubmit={handleLogin} noValidate>
-          <div className="form-group">
-            <label htmlFor="email">{t("emailLabel")}</label>
-            <input
-              id="email"
-              type="email"
-              autoComplete="email"
-              placeholder="name@example.com"
-              value={email}
-              className={fieldErrors.email ? "input-invalid" : ""}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                if (fieldErrors.email) {
-                  setFieldErrors((prev) => ({ ...prev, email: "" }));
-                }
-              }}
-            />
-            {fieldErrors.email && (
-              <span className="field-error">{fieldErrors.email}</span>
-            )}
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="password">{t("passwordLabel")}</label>
-            <div className="password-input-wrap">
-              <input
-                id="password"
-                type={showPassword ? "text" : "password"}
-                autoComplete="current-password"
-                placeholder="••••••••"
-                value={password}
-                className={fieldErrors.password ? "input-invalid" : ""}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  if (fieldErrors.password) {
-                    setFieldErrors((prev) => ({ ...prev, password: "" }));
-                  }
-                }}
-              />
-              <button
-                type="button"
-                className="password-toggle-btn"
-                onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? "Hide password" : "Show password"}
-              >
-                {showPassword ? <EyeOffIcon size={17} /> : <EyeIcon size={17} />}
-              </button>
+        {/* Right Form Card */}
+        <div className="auth-card">
+          <div className="auth-header">
+            <div className="auth-icon">
+              <MedicalCrossIcon size={24} />
             </div>
-            {fieldErrors.password && (
-              <span className="field-error">{fieldErrors.password}</span>
-            )}
+            <h1>{t("loginTitle")}</h1>
+            <p>{t("loginSub")}</p>
           </div>
 
-          {error && (
-            <div className="auth-error" role="alert">
-              {error}
+          {sessionMessage && !error && (
+            <div className="auth-warning" role="status">
+              <AlertTriangleIcon size={16} />
+              <span>{sessionMessage}</span>
             </div>
           )}
 
-          <button
-            type="submit"
-            className="auth-submit-btn"
-            disabled={loading}
-          >
-            {loading ? (
-              <>
-                <span className="button-spinner" />
-                <span>{t("signingInBtn")}</span>
-              </>
-            ) : (
-              t("signInBtn")
-            )}
-          </button>
-        </form>
+          <form className="auth-form" onSubmit={handleLogin} noValidate>
+            <div className="form-group">
+              <label htmlFor="email">{t("emailLabel")}</label>
+              <input
+                id="email"
+                type="email"
+                autoComplete="email"
+                placeholder="name@example.com"
+                value={email}
+                className={fieldErrors.email ? "input-invalid" : ""}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (fieldErrors.email) {
+                    setFieldErrors((prev) => ({ ...prev, email: "" }));
+                  }
+                }}
+              />
+              {fieldErrors.email && (
+                <span className="field-error">{fieldErrors.email}</span>
+              )}
+            </div>
 
-        <div className="auth-footer">
-          <p>
-            {t("noAccountText")}{" "}
-            <Link to="/signup">{t("createFreeAccountLink")}</Link>
-          </p>
+            <div className="form-group">
+              <label htmlFor="password">{t("passwordLabel")}</label>
+              <div className="password-input-wrap">
+                <input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  placeholder="••••••••"
+                  value={password}
+                  className={fieldErrors.password ? "input-invalid" : ""}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (fieldErrors.password) {
+                      setFieldErrors((prev) => ({ ...prev, password: "" }));
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  className="password-toggle-btn"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                >
+                  {showPassword ? <EyeOffIcon size={17} /> : <EyeIcon size={17} />}
+                </button>
+              </div>
+              {fieldErrors.password && (
+                <span className="field-error">{fieldErrors.password}</span>
+              )}
+            </div>
+
+            {error && (
+              <div className="auth-error" role="alert">
+                {error}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              className="auth-submit-btn shiny-btn"
+              disabled={loading}
+            >
+              {loading ? (
+                <>
+                  <span className="button-spinner" />
+                  <span>{t("signingInBtn")}</span>
+                </>
+              ) : (
+                t("signInBtn")
+              )}
+            </button>
+          </form>
+
+          <div className="auth-footer">
+            <p>
+              {t("noAccountText")}{" "}
+              <Link to="/signup">{t("createFreeAccountLink")}</Link>
+            </p>
+          </div>
         </div>
       </div>
     </div>

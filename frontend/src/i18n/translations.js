@@ -220,6 +220,11 @@ export const translations = {
     hospStepNext: "Next Step",
     hospStepPrev: "Prev Step",
     hospShowAllRoute: "Show Full Route",
+    hospFullscreen: "Fullscreen Map",
+    hospExitFullscreen: "Exit Fullscreen",
+    hospVoiceOn: "Voice On",
+    hospVoiceMuted: "Voice Muted",
+    hospRepeatVoice: "Speak",
   },
 
   hi: {
@@ -434,6 +439,11 @@ export const translations = {
     hospStepNext: "अगला मोड़",
     hospStepPrev: "पिछला मोड़",
     hospShowAllRoute: "पूरा रास्ता देखें",
+    hospFullscreen: "फुलस्क्रीन मैप",
+    hospExitFullscreen: "फुलस्क्रीन बंद करें",
+    hospVoiceOn: "आवाज़ चालू",
+    hospVoiceMuted: "आवाज़ बंद",
+    hospRepeatVoice: "सुनें",
   },
 
   hinglish: {
@@ -649,6 +659,11 @@ export const translations = {
     hospStepNext: "Agla Step",
     hospStepPrev: "Pichla Step",
     hospShowAllRoute: "Poora Route Dekhein",
+    hospFullscreen: "Fullscreen Map",
+    hospExitFullscreen: "Fullscreen Band Karein",
+    hospVoiceOn: "Voice On",
+    hospVoiceMuted: "Voice Muted",
+    hospRepeatVoice: "Bolein",
   },
 };
 

@@ -55,6 +55,7 @@ function HospitalMap({
   routeCoords = [],
   activeStep = null,
   focusTrigger = 0,
+  isFullscreen = false,
   youAreHereLabel = "Your Position",
 }) {
   const containerRef = useRef(null);
@@ -95,6 +96,15 @@ function HospitalMap({
       stepLayerRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return undefined;
+    const timer = window.setTimeout(() => {
+      map.invalidateSize({ animate: true });
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [isFullscreen]);
 
   useEffect(() => {
     const map = mapRef.current;

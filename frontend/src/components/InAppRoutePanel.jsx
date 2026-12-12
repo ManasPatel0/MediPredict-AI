@@ -1,10 +1,19 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLanguage } from "../context/useLanguage";
+import {
+  formatSpokenNavigationStep,
+  speakNavigationText,
+  stopNavigationSpeech,
+} from "../utils/voiceNavigation";
 import HospitalMap from "./HospitalMap";
 import {
   CheckCircleIcon,
   CompassIcon,
   MapPinIcon,
+  MaximizeIcon,
+  MinimizeIcon,
+  VolumeOffIcon,
+  VolumeOnIcon,
 } from "./Icons";
 
 function formatStepDistance(meters) {
@@ -23,7 +32,8 @@ function InAppRoutePanel({
   onRecalculateFromLiveGps,
   compact = false,
 }) {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
+  const panelRef = useRef(null);
 
   const [navigating, setNavigating] = useState(false);
   const [activeStepIdx, setActiveStepIdx] = useState(0);
@@ -31,12 +41,39 @@ function InAppRoutePanel({
   const [liveGpsActive, setLiveGpsActive] = useState(false);
   const [livePosition, setLivePosition] = useState(null);
   const [gpsError, setGpsError] = useState("");
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [voiceEnabled, setVoiceEnabled] = useState(true);
 
   const steps = routeInfo?.steps || [];
 
   useEffect(() => {
     setActiveStepIdx(0);
   }, [selectedHospital?.id, routeInfo]);
+
+  useEffect(() => {
+    const handleFsChange = () => {
+      if (!document.fullscreenElement) {
+        setIsFullscreen(false);
+      }
+    };
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape" && isFullscreen && !document.fullscreenElement) {
+        setIsFullscreen(false);
+      }
+    };
+    document.addEventListener("fullscreenchange", handleFsChange);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("fullscreenchange", handleFsChange);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isFullscreen]);
+
+  useEffect(() => {
+    return () => {
+      stopNavigationSpeech();
+    };
+  }, []);
 
   useEffect(() => {
     if (!liveGpsActive) return undefined;
@@ -70,7 +107,42 @@ function InAppRoutePanel({
     };
   }, [liveGpsActive, onRecalculateFromLiveGps, selectedHospital]);
 
-  const activeStep = navigating && steps.length > 0 ? steps[activeStepIdx] || steps[0] : null;
+  const activeStep =
+    navigating && steps.length > 0 ? steps[activeStepIdx] || steps[0] : null;
+
+  const spokenPhrase = activeStep
+    ? formatSpokenNavigationStep(activeStep, language)
+    : "";
+
+  useEffect(() => {
+    if (navigating && voiceEnabled && spokenPhrase) {
+      speakNavigationText(spokenPhrase, language);
+    } else if (!navigating || !voiceEnabled) {
+      stopNavigationSpeech();
+    }
+  }, [navigating, voiceEnabled, spokenPhrase, language]);
+
+  const handleToggleFullscreen = useCallback(async () => {
+    if (!isFullscreen) {
+      setIsFullscreen(true);
+      try {
+        if (panelRef.current?.requestFullscreen) {
+          await panelRef.current.requestFullscreen();
+        }
+      } catch {
+        // Fallback CSS fullscreen overlay still active
+      }
+    } else {
+      setIsFullscreen(false);
+      try {
+        if (document.fullscreenElement) {
+          await document.exitFullscreen();
+        }
+      } catch {
+        // Ignore fullscreen exit failure
+      }
+    }
+  }, [isFullscreen]);
 
   const handleToggleDirections = () => {
     if (!navigating) {
@@ -78,23 +150,90 @@ function InAppRoutePanel({
       setNavigating(true);
     } else {
       setNavigating(false);
+      stopNavigationSpeech();
       setFocusTrigger((prev) => prev + 1);
     }
   };
 
+  const handleToggleVoice = () => {
+    setVoiceEnabled((prev) => {
+      const next = !prev;
+      if (!next) {
+        stopNavigationSpeech();
+      } else if (navigating && spokenPhrase) {
+        speakNavigationText(spokenPhrase, language);
+      }
+      return next;
+    });
+  };
+
   return (
-    <div className={`inapp-route-panel ${compact ? "compact" : ""}`}>
-      <HospitalMap
-        center={center}
-        livePosition={livePosition}
-        hospitals={hospitals}
-        selectedHospitalId={selectedHospital?.id || null}
-        onSelectHospital={onSelectHospitalById}
-        routeCoords={routeInfo?.coordinates || []}
-        activeStep={activeStep}
-        focusTrigger={focusTrigger}
-        youAreHereLabel={t("hospYouAreHere")}
-      />
+    <div
+      ref={panelRef}
+      className={`inapp-route-panel ${compact ? "compact" : ""} ${
+        isFullscreen ? "is-fullscreen" : ""
+      }`}
+    >
+      <div className="map-stage-wrapper">
+        <HospitalMap
+          center={center}
+          livePosition={livePosition}
+          hospitals={hospitals}
+          selectedHospitalId={selectedHospital?.id || null}
+          onSelectHospital={onSelectHospitalById}
+          routeCoords={routeInfo?.coordinates || []}
+          activeStep={activeStep}
+          focusTrigger={focusTrigger}
+          isFullscreen={isFullscreen}
+          youAreHereLabel={t("hospYouAreHere")}
+        />
+
+        {/* Top-Right Corner Map Controls (Fullscreen & Quick Voice) */}
+        <div className="map-corner-controls">
+          <button
+            type="button"
+            className={`map-corner-btn ${voiceEnabled ? "voice-on" : ""}`}
+            onClick={handleToggleVoice}
+            title={voiceEnabled ? t("hospVoiceOn") : t("hospVoiceMuted")}
+            aria-label={voiceEnabled ? t("hospVoiceOn") : t("hospVoiceMuted")}
+          >
+            {voiceEnabled ? <VolumeOnIcon size={16} /> : <VolumeOffIcon size={16} />}
+          </button>
+
+          <button
+            type="button"
+            className="map-corner-btn"
+            onClick={handleToggleFullscreen}
+            title={isFullscreen ? t("hospExitFullscreen") : t("hospFullscreen")}
+            aria-label={
+              isFullscreen ? t("hospExitFullscreen") : t("hospFullscreen")
+            }
+          >
+            {isFullscreen ? <MinimizeIcon size={16} /> : <MaximizeIcon size={16} />}
+          </button>
+        </div>
+
+        {/* Live Spoken Instruction Banner Floating on Map */}
+        {navigating && spokenPhrase && (
+          <div className="map-live-voice-banner fade-in">
+            <div className="voice-banner-text">
+              <span className="voice-step-badge">
+                {activeStepIdx + 1}/{steps.length}
+              </span>
+              <strong>{spokenPhrase}</strong>
+            </div>
+            <button
+              type="button"
+              className="voice-replay-btn"
+              onClick={() => speakNavigationText(spokenPhrase, language)}
+              title={t("hospRepeatVoice")}
+            >
+              <VolumeOnIcon size={15} />
+              <span>{t("hospRepeatVoice")}</span>
+            </button>
+          </div>
+        )}
+      </div>
 
       {selectedHospital && (
         <div className="route-summary-strip">
@@ -122,6 +261,19 @@ function InAppRoutePanel({
           <div className="route-action-buttons">
             <button
               type="button"
+              className={`secondary-btn small ${voiceEnabled ? "voice-active" : ""}`}
+              onClick={handleToggleVoice}
+            >
+              {voiceEnabled ? (
+                <VolumeOnIcon size={14} />
+              ) : (
+                <VolumeOffIcon size={14} />
+              )}
+              <span>{voiceEnabled ? t("hospVoiceOn") : t("hospVoiceMuted")}</span>
+            </button>
+
+            <button
+              type="button"
               className={`secondary-btn small ${liveGpsActive ? "gps-active" : ""}`}
               onClick={() => setLiveGpsActive((prev) => !prev)}
             >
@@ -133,7 +285,7 @@ function InAppRoutePanel({
 
             <button
               type="button"
-              className="primary-btn small-nav-btn"
+              className="primary-btn small-nav-btn shiny-btn"
               onClick={handleToggleDirections}
               disabled={loadingRoute}
             >
@@ -199,6 +351,7 @@ function InAppRoutePanel({
                 className="link-inline-btn"
                 onClick={() => {
                   setNavigating(false);
+                  stopNavigationSpeech();
                   setFocusTrigger((prev) => prev + 1);
                 }}
               >
@@ -208,23 +361,26 @@ function InAppRoutePanel({
           </div>
 
           <ol className="turn-steps-list">
-            {steps.map((step, idx) => (
-              <li
-                key={`${idx}-${step.lat}-${step.lon}`}
-                className={`turn-step-item ${
-                  idx === activeStepIdx ? "active" : ""
-                }`}
-                onClick={() => setActiveStepIdx(idx)}
-              >
-                <span className="turn-step-num">{idx + 1}</span>
-                <div className="turn-step-text">
-                  <strong>{step.instruction}</strong>
-                  {step.distance_m > 0 && (
-                    <small>{formatStepDistance(step.distance_m)}</small>
-                  )}
-                </div>
-              </li>
-            ))}
+            {steps.map((step, idx) => {
+              const stepSpeech = formatSpokenNavigationStep(step, language);
+              return (
+                <li
+                  key={`${idx}-${step.lat}-${step.lon}`}
+                  className={`turn-step-item ${
+                    idx === activeStepIdx ? "active" : ""
+                  }`}
+                  onClick={() => setActiveStepIdx(idx)}
+                >
+                  <span className="turn-step-num">{idx + 1}</span>
+                  <div className="turn-step-text">
+                    <strong>{stepSpeech || step.instruction}</strong>
+                    {step.distance_m > 0 && (
+                      <small>{formatStepDistance(step.distance_m)}</small>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
           </ol>
         </div>
       )}

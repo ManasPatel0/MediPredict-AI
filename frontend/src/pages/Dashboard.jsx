@@ -4,6 +4,8 @@ import api, { extractApiError } from "../services/api";
 import { useAuth } from "../context/useAuth";
 import { useLanguage } from "../context/useLanguage";
 import { useUserLocation } from "../context/useLocationContext";
+import { useToast } from "../context/useToast";
+import VitalsTrendChart from "../components/VitalsTrendChart";
 import {
   classifyBloodPressure,
   classifyBmi,
@@ -28,6 +30,7 @@ function Dashboard() {
   const { user: contextUser, refreshUser } = useAuth();
   const { t } = useLanguage();
   const { userLocation, openLocationPrompt } = useUserLocation();
+  const { showToast } = useToast();
   const [user, setUser] = useState(contextUser);
   const [predictions, setPredictions] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -36,6 +39,7 @@ function Dashboard() {
   const [nameInput, setNameInput] = useState("");
   const [savingName, setSavingName] = useState(false);
   const [profileMsg, setProfileMsg] = useState("");
+  const [expandedId, setExpandedId] = useState(null);
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
@@ -69,6 +73,7 @@ function Dashboard() {
       const res = await api.put("/me", { full_name: cleaned });
       setUser(res.data);
       setEditingName(false);
+      showToast("Profile updated successfully.");
       await refreshUser();
     } catch (err) {
       setProfileMsg(extractApiError(err, "Failed to update profile."));
@@ -223,39 +228,66 @@ function Dashboard() {
               </Link>
             </div>
           ) : (
-            <div className="recent-list">
-              {recentList.map((item) => {
-                const bmiClass = classifyBmi(item.bmi);
-                const gluClass = classifyGlucose(item.glucose);
-                const bpClass = classifyBloodPressure(item.blood_pressure);
-                return (
-                  <div className="recent-item" key={item.id}>
-                    <div className="recent-item-top">
-                      <div>
-                        <span className="record-tag">#{item.id}</span>
-                        <strong>{item.predicted_disease || "Screening"}</strong>
+            <>
+              <VitalsTrendChart predictions={predictions} />
+              <div className="recent-list">
+                {recentList.map((item) => {
+                  const bmiClass = classifyBmi(item.bmi);
+                  const gluClass = classifyGlucose(item.glucose);
+                  const bpClass = classifyBloodPressure(item.blood_pressure);
+                  const isExpanded = expandedId === item.id;
+                  return (
+                    <div
+                      className={`recent-item interactive ${
+                        isExpanded ? "expanded" : ""
+                      }`}
+                      key={item.id}
+                      onClick={() =>
+                        setExpandedId(isExpanded ? null : item.id)
+                      }
+                    >
+                      <div className="recent-item-top">
+                        <div>
+                          <span className="record-tag">#{item.id}</span>
+                          <strong>{item.predicted_disease || "Screening"}</strong>
+                        </div>
+                        {hasValidConfidence(item.confidence) && (
+                          <span className="confidence-pill">
+                            {item.confidence}%
+                          </span>
+                        )}
                       </div>
-                      {hasValidConfidence(item.confidence) && (
-                        <span className="confidence-pill">
-                          {item.confidence}%
+                      <div className="recent-vitals">
+                        <span className={`vital-chip ${bmiClass.tone}`}>
+                          BMI: {item.bmi}
                         </span>
+                        <span className={`vital-chip ${gluClass.tone}`}>
+                          Glucose: {item.glucose} mg/dL
+                        </span>
+                        <span className={`vital-chip ${bpClass.tone}`}>
+                          BP: {item.blood_pressure} mmHg
+                        </span>
+                      </div>
+                      {isExpanded && (item.reason || item.recommendation) && (
+                        <div className="recent-expanded-notes fade-in">
+                          {item.reason && (
+                            <p>
+                              <strong>{t("predWhyTitle")}:</strong> {item.reason}
+                            </p>
+                          )}
+                          {item.recommendation && (
+                            <p>
+                              <strong>{t("predRecTitle")}:</strong>{" "}
+                              {item.recommendation}
+                            </p>
+                          )}
+                        </div>
                       )}
                     </div>
-                    <div className="recent-vitals">
-                      <span className={`vital-chip ${bmiClass.tone}`}>
-                        BMI: {item.bmi}
-                      </span>
-                      <span className={`vital-chip ${gluClass.tone}`}>
-                        Glucose: {item.glucose} mg/dL
-                      </span>
-                      <span className={`vital-chip ${bpClass.tone}`}>
-                        BP: {item.blood_pressure} mmHg
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            </>
           )}
         </div>
 

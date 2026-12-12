@@ -148,6 +148,25 @@ function InAppRoutePanel({
 
       {navigating && steps.length > 0 && (
         <div className="turn-by-turn-box fade-in">
+          <div className="turn-progress-bar-wrap">
+            <div className="turn-progress-meta">
+              <span>
+                Step {activeStepIdx + 1} of {steps.length}
+              </span>
+              <strong>
+                {Math.round(((activeStepIdx + 1) / steps.length) * 100)}%
+              </strong>
+            </div>
+            <div className="confidence-bar">
+              <div
+                className="confidence-fill"
+                style={{
+                  width: `${Math.round(((activeStepIdx + 1) / steps.length) * 100)}%`,
+                }}
+              />
+            </div>
+          </div>
+
           <div className="turn-box-header">
             <div>
               <span className="eyebrow">{t("hospDirectionsHeading")}</span>

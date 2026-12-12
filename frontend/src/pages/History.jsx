@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import api, { extractApiError } from "../services/api";
 import { useLanguage } from "../context/useLanguage";
+import { useToast } from "../context/useToast";
 import {
   classifyBloodPressure,
   classifyBmi,
@@ -19,22 +20,25 @@ import {
 
 function History() {
   const { t } = useLanguage();
+  const { showToast } = useToast();
 
   const [predictions, setPredictions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
+  const [riskFilter, setRiskFilter] = useState("all");
   const [sortOrder, setSortOrder] = useState("newest");
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
+  const [expandedNotesId, setExpandedNotesId] = useState(null);
 
   const handleDelete = async (predictionId) => {
-    if (!window.confirm(`Delete screening record #${predictionId}?`)) {
-      return;
-    }
     setDeletingId(predictionId);
     try {
       await api.delete(`/history/${predictionId}`);
       setPredictions((prev) => prev.filter((item) => item.id !== predictionId));
+      setConfirmDeleteId(null);
+      showToast(`Deleted screening record #${predictionId}.`, "info");
     } catch (err) {
       setError(extractApiError(err, "Unable to delete prediction record."));
     } finally {
@@ -47,7 +51,11 @@ function History() {
     setError("");
     try {
       const response = await api.get("/history");
-      setPredictions(Array.isArray(response.data) ? response.data : []);
+      const list = Array.isArray(response.data) ? response.data : [];
+      setPredictions(list);
+      if (list.length > 0) {
+        setExpandedNotesId(Math.max(...list.map((p) => p.id)));
+      }
     } catch (err) {
       setError(
         extractApiError(err, "Unable to load your prediction history.")
@@ -64,6 +72,10 @@ function History() {
   const filteredPredictions = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const list = predictions.filter((item) => {
+      if (riskFilter !== "all") {
+        const risk = String(item.risk_level || "").toLowerCase();
+        if (risk !== riskFilter) return false;
+      }
       if (!q) return true;
       const disease = String(item.predicted_disease || "").toLowerCase();
       const gender = String(item.gender || "").toLowerCase();
@@ -74,7 +86,7 @@ function History() {
     return [...list].sort((a, b) =>
       sortOrder === "newest" ? b.id - a.id : a.id - b.id
     );
-  }, [predictions, searchQuery, sortOrder]);
+  }, [predictions, searchQuery, riskFilter, sortOrder]);
 
   const averages = useMemo(() => {
     if (predictions.length === 0) return null;
@@ -223,15 +235,33 @@ function History() {
             </div>
           </div>
 
+          <div className="risk-filter-pills">
+            {["all", "low", "moderate", "elevated"].map((level) => (
+              <button
+                key={level}
+                type="button"
+                className={`preset-pill ${riskFilter === level ? "active" : ""}`}
+                onClick={() => setRiskFilter(level)}
+              >
+                {level === "all"
+                  ? "All Records"
+                  : `${level.charAt(0).toUpperCase()}${level.slice(1)} Risk`}
+              </button>
+            ))}
+          </div>
+
           {filteredPredictions.length === 0 ? (
             <div className="empty-inline">
               <h3>No matching records</h3>
               <button
                 type="button"
                 className="secondary-btn"
-                onClick={() => setSearchQuery("")}
+                onClick={() => {
+                  setSearchQuery("");
+                  setRiskFilter("all");
+                }}
               >
-                Clear Filter
+                Reset Filters
               </button>
             </div>
           ) : (
@@ -243,6 +273,10 @@ function History() {
                   prediction.blood_pressure
                 );
                 const showConfidence = hasValidConfidence(prediction.confidence);
+                const notesOpen = expandedNotesId === prediction.id;
+                const hasNotes = Boolean(
+                  prediction.reason || prediction.recommendation
+                );
 
                 return (
                   <article className="history-card" key={prediction.id}>
@@ -350,8 +384,8 @@ function History() {
                       </div>
                     )}
 
-                    {(prediction.reason || prediction.recommendation) && (
-                      <div className="history-notes">
+                    {hasNotes && notesOpen && (
+                      <div className="history-notes fade-in">
                         {prediction.reason && (
                           <p>
                             <strong>{t("predWhyTitle")}:</strong>{" "}
@@ -368,17 +402,51 @@ function History() {
                     )}
 
                     <div className="history-card-footer">
-                      <span>Saved securely</span>
+                      <div className="history-footer-left">
+                        <span>Saved securely</span>
+                        {hasNotes && (
+                          <button
+                            type="button"
+                            className="link-inline-btn"
+                            onClick={() =>
+                              setExpandedNotesId(notesOpen ? null : prediction.id)
+                            }
+                          >
+                            {notesOpen ? "Hide Analysis" : "View Analysis"}
+                          </button>
+                        )}
+                      </div>
+
                       <div className="history-footer-actions">
-                        <span>#{prediction.id}</span>
-                        <button
-                          type="button"
-                          className="delete-record-btn"
-                          onClick={() => handleDelete(prediction.id)}
-                          disabled={deletingId === prediction.id}
-                        >
-                          {deletingId === prediction.id ? "..." : "Delete"}
-                        </button>
+                        {confirmDeleteId === prediction.id ? (
+                          <div className="inline-confirm-delete">
+                            <button
+                              type="button"
+                              className="delete-record-btn"
+                              onClick={() => handleDelete(prediction.id)}
+                              disabled={deletingId === prediction.id}
+                            >
+                              {deletingId === prediction.id
+                                ? "Deleting..."
+                                : "Confirm Delete"}
+                            </button>
+                            <button
+                              type="button"
+                              className="link-inline-btn"
+                              onClick={() => setConfirmDeleteId(null)}
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            className="delete-record-btn"
+                            onClick={() => setConfirmDeleteId(prediction.id)}
+                          >
+                            Delete
+                          </button>
+                        )}
                       </div>
                     </div>
                   </article>

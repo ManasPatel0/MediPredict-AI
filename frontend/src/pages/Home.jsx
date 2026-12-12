@@ -1,7 +1,13 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
 import { useLanguage } from "../context/useLanguage";
 import LanguageSwitcher from "../components/LanguageSwitcher";
+import {
+  classifyBloodPressure,
+  classifyBmi,
+  classifyGlucose,
+} from "../utils/healthMetrics";
 import {
   ActivityPulseIcon,
   ArrowRightIcon,
@@ -15,9 +21,36 @@ import {
   StethoscopeIcon,
 } from "../components/Icons";
 
+const PREVIEW_PRESETS = [
+  { id: "optimal", label: "Optimal", bmi: 22.4, glucose: 92, bp: 116 },
+  { id: "borderline", label: "Borderline", bmi: 26.8, glucose: 114, bp: 126 },
+  { id: "elevated", label: "Elevated", bmi: 31.2, glucose: 148, bp: 142 },
+];
+
 function Home() {
   const { isAuthenticated } = useAuth();
   const { t } = useLanguage();
+
+  const [simBmi, setSimBmi] = useState(23.4);
+  const [simGlucose, setSimGlucose] = useState(94);
+  const [simBp, setSimBp] = useState(118);
+  const [activeStep, setActiveStep] = useState(0);
+
+  const bmiClass = classifyBmi(simBmi);
+  const gluClass = classifyGlucose(simGlucose);
+  const bpClass = classifyBloodPressure(simBp);
+
+  const applyPreset = (preset) => {
+    setSimBmi(preset.bmi);
+    setSimGlucose(preset.glucose);
+    setSimBp(preset.bp);
+  };
+
+  const steps = [
+    { num: "01", title: t("homeStep1Title"), desc: t("homeStep1Desc") },
+    { num: "02", title: t("homeStep2Title"), desc: t("homeStep2Desc") },
+    { num: "03", title: t("homeStep3Title"), desc: t("homeStep3Desc") },
+  ];
 
   return (
     <div className="home-page">
@@ -80,9 +113,9 @@ function Home() {
             </div>
           </div>
 
-          {/* Illustrative Clinical Preview Card */}
-          <div className="hero-preview" aria-label="Sample screening workflow preview">
-            <div className="preview-card">
+          {/* Interactive Vitals Reference Simulator Card */}
+          <div className="hero-preview" aria-label="Interactive vitals workflow preview">
+            <div className="preview-card interactive">
               <div className="preview-card-top">
                 <div>
                   <span className="eyebrow">{t("homePreviewEyebrow")}</span>
@@ -94,25 +127,72 @@ function Home() {
                 </span>
               </div>
 
-              <div className="preview-metrics-grid">
-                <div className="preview-metric">
-                  <span>Age</span>
-                  <strong>34 yrs</strong>
+              <div className="preview-preset-bar">
+                {PREVIEW_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    className={`preset-pill ${
+                      simBmi === preset.bmi &&
+                      simGlucose === preset.glucose &&
+                      simBp === preset.bp
+                        ? "active"
+                        : ""
+                    }`}
+                    onClick={() => applyPreset(preset)}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="preview-sliders-stack">
+                <div className="sim-slider-row">
+                  <div className="sim-slider-head">
+                    <span>BMI: <strong>{simBmi} kg/m²</strong></span>
+                    <em className={`tone-pill ${bmiClass.tone}`}>{bmiClass.label}</em>
+                  </div>
+                  <input
+                    type="range"
+                    min="16"
+                    max="40"
+                    step="0.2"
+                    value={simBmi}
+                    onChange={(e) => setSimBmi(Number(e.target.value))}
+                    aria-label="Simulate BMI"
+                  />
                 </div>
-                <div className="preview-metric">
-                  <span>BMI</span>
-                  <strong>23.4 kg/m²</strong>
-                  <em className="tone-pill success">Normal</em>
+
+                <div className="sim-slider-row">
+                  <div className="sim-slider-head">
+                    <span>Glucose: <strong>{simGlucose} mg/dL</strong></span>
+                    <em className={`tone-pill ${gluClass.tone}`}>{gluClass.label}</em>
+                  </div>
+                  <input
+                    type="range"
+                    min="60"
+                    max="220"
+                    step="1"
+                    value={simGlucose}
+                    onChange={(e) => setSimGlucose(Number(e.target.value))}
+                    aria-label="Simulate Glucose"
+                  />
                 </div>
-                <div className="preview-metric">
-                  <span>Glucose</span>
-                  <strong>94 mg/dL</strong>
-                  <em className="tone-pill success">Fasting OK</em>
-                </div>
-                <div className="preview-metric">
-                  <span>Blood Pressure</span>
-                  <strong>118 mmHg</strong>
-                  <em className="tone-pill success">Optimal</em>
+
+                <div className="sim-slider-row">
+                  <div className="sim-slider-head">
+                    <span>Systolic BP: <strong>{simBp} mmHg</strong></span>
+                    <em className={`tone-pill ${bpClass.tone}`}>{bpClass.label}</em>
+                  </div>
+                  <input
+                    type="range"
+                    min="85"
+                    max="180"
+                    step="1"
+                    value={simBp}
+                    onChange={(e) => setSimBp(Number(e.target.value))}
+                    aria-label="Simulate Systolic Blood Pressure"
+                  />
                 </div>
               </div>
 
@@ -124,13 +204,20 @@ function Home() {
                     <p>{t("homePreviewOutputDesc")}</p>
                   </div>
                 </div>
+                <Link
+                  to={isAuthenticated ? "/predict" : "/signup"}
+                  className="preview-cta-link"
+                >
+                  <span>{isAuthenticated ? t("predSubmit") : t("homeStartBtn")}</span>
+                  <ArrowRightIcon size={14} />
+                </Link>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* How It Works */}
+      {/* Interactive How It Works */}
       <section className="workflow-section">
         <div className="section-container">
           <div className="section-header">
@@ -140,23 +227,20 @@ function Home() {
           </div>
 
           <div className="workflow-grid">
-            <article className="workflow-card">
-              <span className="step-num">01</span>
-              <h3>{t("homeStep1Title")}</h3>
-              <p>{t("homeStep1Desc")}</p>
-            </article>
-
-            <article className="workflow-card">
-              <span className="step-num">02</span>
-              <h3>{t("homeStep2Title")}</h3>
-              <p>{t("homeStep2Desc")}</p>
-            </article>
-
-            <article className="workflow-card">
-              <span className="step-num">03</span>
-              <h3>{t("homeStep3Title")}</h3>
-              <p>{t("homeStep3Desc")}</p>
-            </article>
+            {steps.map((step, idx) => (
+              <article
+                key={step.num}
+                className={`workflow-card interactive ${
+                  activeStep === idx ? "active" : ""
+                }`}
+                onMouseEnter={() => setActiveStep(idx)}
+                onClick={() => setActiveStep(idx)}
+              >
+                <span className="step-num">{step.num}</span>
+                <h3>{step.title}</h3>
+                <p>{step.desc}</p>
+              </article>
+            ))}
           </div>
         </div>
       </section>

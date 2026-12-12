@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api, { extractApiError } from "../services/api";
 import { useLanguage } from "../context/useLanguage";
+import { useToast } from "../context/useToast";
 import {
   classifyBloodPressure,
   classifyBmi,
@@ -21,8 +22,27 @@ import {
   StethoscopeIcon,
 } from "../components/Icons";
 
+const QUICK_SAMPLE_PROFILES = [
+  { label: "Optimal Adult", age: "29", gender: "Female", bmi: "21.8", glucose: "88", bloodPressure: "114" },
+  { label: "Borderline Glucose", age: "43", gender: "Male", bmi: "26.5", glucose: "116", bloodPressure: "126" },
+  { label: "Elevated Cardiometabolic", age: "54", gender: "Male", bmi: "31.0", glucose: "152", bloodPressure: "144" },
+];
+
+const ANALYSIS_STEPS = [
+  "Validating clinical ranges...",
+  "Evaluating metabolic & cardiovascular markers...",
+  "Preparing plain-language recommendations...",
+];
+
+function computeGaugePercent(value, min, max) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return 0;
+  return Math.min(96, Math.max(4, ((num - min) / (max - min)) * 100));
+}
+
 function Predict() {
   const { language, t } = useLanguage();
+  const { showToast } = useToast();
 
   const [age, setAge] = useState("");
   const [gender, setGender] = useState("Male");
@@ -39,10 +59,32 @@ function Predict() {
   const [submittedMetrics, setSubmittedMetrics] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [analysisStep, setAnalysisStep] = useState(0);
 
   const bmiPreview = bmi ? classifyBmi(bmi) : null;
   const glucosePreview = glucose ? classifyGlucose(glucose) : null;
   const bpPreview = bloodPressure ? classifyBloodPressure(bloodPressure) : null;
+
+  useEffect(() => {
+    if (!loading) {
+      setAnalysisStep(0);
+      return undefined;
+    }
+    const timer = window.setInterval(() => {
+      setAnalysisStep((prev) => (prev + 1) % ANALYSIS_STEPS.length);
+    }, 1100);
+    return () => window.clearInterval(timer);
+  }, [loading]);
+
+  const applySampleProfile = (sample) => {
+    setAge(sample.age);
+    setGender(sample.gender);
+    setBmi(sample.bmi);
+    setGlucose(sample.glucose);
+    setBloodPressure(sample.bloodPressure);
+    setFieldErrors({});
+    setError("");
+  };
 
   const calculateBmi = () => {
     const h = Number(heightCm) / 100;
@@ -98,6 +140,7 @@ function Predict() {
       const response = await api.post("/predict", payload);
       setSubmittedMetrics(payload);
       setResult(response.data);
+      showToast(`Screening saved (Record #${response.data.prediction_id})`);
     } catch (err) {
       setError(
         extractApiError(
@@ -137,6 +180,20 @@ function Predict() {
             <div className="card-icon">
               <StethoscopeIcon size={20} />
             </div>
+          </div>
+
+          <div className="sample-presets-strip">
+            <span className="preset-label">Quick Fill:</span>
+            {QUICK_SAMPLE_PROFILES.map((sample) => (
+              <button
+                key={sample.label}
+                type="button"
+                className="preset-pill"
+                onClick={() => applySampleProfile(sample)}
+              >
+                {sample.label}
+              </button>
+            ))}
           </div>
 
           <form className="predict-form" onSubmit={handlePredict} noValidate>
@@ -222,22 +279,38 @@ function Predict() {
                 </div>
               )}
 
-              <input
-                id="bmi"
-                type="number"
-                step="0.1"
-                min="10"
-                max="80"
-                placeholder="e.g. 22.8"
-                value={bmi}
-                className={fieldErrors.bmi ? "input-invalid" : ""}
-                onChange={(e) => {
-                  setBmi(e.target.value);
-                  if (fieldErrors.bmi) {
-                    setFieldErrors((prev) => ({ ...prev, bmi: "" }));
-                  }
-                }}
-              />
+              <div className="input-slider-combo">
+                <input
+                  id="bmi"
+                  type="number"
+                  step="0.1"
+                  min="10"
+                  max="80"
+                  placeholder="e.g. 22.8"
+                  value={bmi}
+                  className={fieldErrors.bmi ? "input-invalid" : ""}
+                  onChange={(e) => {
+                    setBmi(e.target.value);
+                    if (fieldErrors.bmi) {
+                      setFieldErrors((prev) => ({ ...prev, bmi: "" }));
+                    }
+                  }}
+                />
+                <input
+                  type="range"
+                  min="12"
+                  max="45"
+                  step="0.5"
+                  value={bmi || 22.5}
+                  onChange={(e) => {
+                    setBmi(e.target.value);
+                    if (fieldErrors.bmi) {
+                      setFieldErrors((prev) => ({ ...prev, bmi: "" }));
+                    }
+                  }}
+                  aria-label="BMI slider"
+                />
+              </div>
               {fieldErrors.bmi ? (
                 <span className="field-error">{fieldErrors.bmi}</span>
               ) : (
@@ -254,22 +327,38 @@ function Predict() {
                   </span>
                 )}
               </div>
-              <input
-                id="glucose"
-                type="number"
-                step="0.1"
-                min="20"
-                max="600"
-                placeholder="e.g. 95"
-                value={glucose}
-                className={fieldErrors.glucose ? "input-invalid" : ""}
-                onChange={(e) => {
-                  setGlucose(e.target.value);
-                  if (fieldErrors.glucose) {
-                    setFieldErrors((prev) => ({ ...prev, glucose: "" }));
-                  }
-                }}
-              />
+              <div className="input-slider-combo">
+                <input
+                  id="glucose"
+                  type="number"
+                  step="0.1"
+                  min="20"
+                  max="600"
+                  placeholder="e.g. 95"
+                  value={glucose}
+                  className={fieldErrors.glucose ? "input-invalid" : ""}
+                  onChange={(e) => {
+                    setGlucose(e.target.value);
+                    if (fieldErrors.glucose) {
+                      setFieldErrors((prev) => ({ ...prev, glucose: "" }));
+                    }
+                  }}
+                />
+                <input
+                  type="range"
+                  min="50"
+                  max="260"
+                  step="1"
+                  value={glucose || 95}
+                  onChange={(e) => {
+                    setGlucose(e.target.value);
+                    if (fieldErrors.glucose) {
+                      setFieldErrors((prev) => ({ ...prev, glucose: "" }));
+                    }
+                  }}
+                  aria-label="Glucose slider"
+                />
+              </div>
               {fieldErrors.glucose ? (
                 <span className="field-error">{fieldErrors.glucose}</span>
               ) : (
@@ -286,22 +375,38 @@ function Predict() {
                   </span>
                 )}
               </div>
-              <input
-                id="bloodPressure"
-                type="number"
-                step="0.1"
-                min="40"
-                max="260"
-                placeholder="e.g. 118"
-                value={bloodPressure}
-                className={fieldErrors.bloodPressure ? "input-invalid" : ""}
-                onChange={(e) => {
-                  setBloodPressure(e.target.value);
-                  if (fieldErrors.bloodPressure) {
-                    setFieldErrors((prev) => ({ ...prev, bloodPressure: "" }));
-                  }
-                }}
-              />
+              <div className="input-slider-combo">
+                <input
+                  id="bloodPressure"
+                  type="number"
+                  step="0.1"
+                  min="40"
+                  max="260"
+                  placeholder="e.g. 118"
+                  value={bloodPressure}
+                  className={fieldErrors.bloodPressure ? "input-invalid" : ""}
+                  onChange={(e) => {
+                    setBloodPressure(e.target.value);
+                    if (fieldErrors.bloodPressure) {
+                      setFieldErrors((prev) => ({ ...prev, bloodPressure: "" }));
+                    }
+                  }}
+                />
+                <input
+                  type="range"
+                  min="75"
+                  max="200"
+                  step="1"
+                  value={bloodPressure || 118}
+                  onChange={(e) => {
+                    setBloodPressure(e.target.value);
+                    if (fieldErrors.bloodPressure) {
+                      setFieldErrors((prev) => ({ ...prev, bloodPressure: "" }));
+                    }
+                  }}
+                  aria-label="Blood pressure slider"
+                />
+              </div>
               {fieldErrors.bloodPressure ? (
                 <span className="field-error">{fieldErrors.bloodPressure}</span>
               ) : (
@@ -360,6 +465,19 @@ function Predict() {
                 <ActivityPulseIcon size={32} />
               </div>
               <h2>{t("predAnalyzing")}</h2>
+              <p className="analysis-step-text">
+                {ANALYSIS_STEPS[analysisStep]}
+              </p>
+              <div className="analysis-progress-dots" aria-hidden="true">
+                {ANALYSIS_STEPS.map((_, idx) => (
+                  <span
+                    key={idx}
+                    className={`progress-dot ${
+                      idx <= analysisStep ? "active" : ""
+                    }`}
+                  />
+                ))}
+              </div>
             </div>
           ) : !result ? (
             <div className="result-empty">
@@ -447,11 +565,61 @@ function Predict() {
               )}
 
               {submittedMetrics && (
-                <div className="submitted-summary-strip">
-                  <span>Age: {submittedMetrics.age}</span>
-                  <span>BMI: {submittedMetrics.bmi}</span>
-                  <span>Glucose: {submittedMetrics.glucose} mg/dL</span>
-                  <span>BP: {submittedMetrics.blood_pressure} mmHg</span>
+                <div className="vitals-gauge-grid">
+                  <div className="gauge-item">
+                    <div className="gauge-head">
+                      <span>BMI</span>
+                      <strong>{submittedMetrics.bmi}</strong>
+                    </div>
+                    <div className="gauge-track">
+                      <div
+                        className="gauge-pin"
+                        style={{
+                          left: `${computeGaugePercent(
+                            submittedMetrics.bmi,
+                            12,
+                            42
+                          )}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                  <div className="gauge-item">
+                    <div className="gauge-head">
+                      <span>Glucose</span>
+                      <strong>{submittedMetrics.glucose} mg/dL</strong>
+                    </div>
+                    <div className="gauge-track">
+                      <div
+                        className="gauge-pin"
+                        style={{
+                          left: `${computeGaugePercent(
+                            submittedMetrics.glucose,
+                            50,
+                            220
+                          )}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                  <div className="gauge-item">
+                    <div className="gauge-head">
+                      <span>Systolic BP</span>
+                      <strong>{submittedMetrics.blood_pressure} mmHg</strong>
+                    </div>
+                    <div className="gauge-track">
+                      <div
+                        className="gauge-pin"
+                        style={{
+                          left: `${computeGaugePercent(
+                            submittedMetrics.blood_pressure,
+                            80,
+                            190
+                          )}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
                 </div>
               )}
 

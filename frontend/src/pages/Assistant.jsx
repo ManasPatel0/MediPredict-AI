@@ -3,11 +3,13 @@ import { useSearchParams } from "react-router-dom";
 import api, { extractApiError } from "../services/api";
 import { useLanguage } from "../context/useLanguage";
 import { useUserLocation } from "../context/useLocationContext";
+import { useToast } from "../context/useToast";
 import InAppRoutePanel from "../components/InAppRoutePanel";
 import {
   ActivityPulseIcon,
   AlertTriangleIcon,
   BrainSparkIcon,
+  CheckCircleIcon,
   HospitalBuildingIcon,
   InfoCircleIcon,
   MapPinIcon,
@@ -18,6 +20,12 @@ import {
   StethoscopeIcon,
   TrashIcon,
 } from "../components/Icons";
+
+const QUICK_SYMPTOMS_BY_LANG = {
+  en: ["Headache", "Sore Throat", "Fever", "Acidity", "Cough", "Fatigue"],
+  hi: ["सिरदर्द", "गले में खराश", "बुखार", "एसिडिटी", "खांसी", "थकान"],
+  hinglish: ["Sar Dard", "Gale me Kharash", "Bukhar", "Acidity", "Khansi", "Thakan"],
+};
 
 const STARTER_PROMPTS_BY_LANG = {
   en: [
@@ -45,9 +53,12 @@ function Assistant() {
   const predictionIdParam = searchParams.get("predictionId");
   const { language, t } = useLanguage();
   const { userLocation, openLocationPrompt } = useUserLocation();
+  const { showToast } = useToast();
 
   const starterPrompts =
     STARTER_PROMPTS_BY_LANG[language] || STARTER_PROMPTS_BY_LANG.en;
+  const quickSymptoms =
+    QUICK_SYMPTOMS_BY_LANG[language] || QUICK_SYMPTOMS_BY_LANG.en;
 
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
@@ -63,6 +74,7 @@ function Assistant() {
   const [rightMode, setRightMode] = useState("overview");
 
   const [remedyData, setRemedyData] = useState(null);
+  const [checkedRemedies, setCheckedRemedies] = useState({});
   const [loadingRemedies, setLoadingRemedies] = useState(false);
   const [remedyError, setRemedyError] = useState("");
 
@@ -199,6 +211,7 @@ function Assistant() {
     setRightMode("remedies");
     setLoadingRemedies(true);
     setRemedyError("");
+    setCheckedRemedies({});
 
     try {
       const res = await api.post("/chat/remedies", {
@@ -313,9 +326,6 @@ function Assistant() {
 
   const handleClearChat = async () => {
     if (messages.length === 0 || clearing) return;
-    if (!window.confirm("Clear your saved AI care conversation history?")) {
-      return;
-    }
     setClearing(true);
     setChatError("");
     try {
@@ -324,16 +334,38 @@ function Assistant() {
       setTriageMeta(null);
       setEmergencyBanner(false);
       setRemedyData(null);
+      setCheckedRemedies({});
       setHospitalResult(null);
       setRouteInfo(null);
       setRightMode("overview");
       setSuggestions(starterPrompts);
+      showToast("Care conversation cleared.", "info");
     } catch (err) {
       setChatError(extractApiError(err, "Failed to clear chat history."));
     } finally {
       setClearing(false);
     }
   };
+
+  const toggleRemedyDone = (title) => {
+    setCheckedRemedies((prev) => ({ ...prev, [title]: !prev[title] }));
+  };
+
+  const appendSymptomToInput = (symptom) => {
+    setInput((prev) => {
+      const base = prev.trim();
+      if (!base) return symptom;
+      if (base.toLowerCase().includes(symptom.toLowerCase())) return prev;
+      return `${base}, ${symptom}`;
+    });
+  };
+
+  const completedRemedyCount = remedyData?.remedies
+    ? remedyData.remedies.filter((r) => checkedRemedies[r.title]).length
+    : 0;
+
+  const currentStage =
+    rightMode !== "overview" ? 3 : messages.length > 0 ? 2 : userLocation ? 2 : 1;
 
   const selectedHospital =
     hospitalResult?.hospitals?.find((h) => h.id === selectedHospitalId) || null;
@@ -386,6 +418,40 @@ function Assistant() {
           </div>
         </div>
       )}
+
+      {/* Live 3-Step Care Progress Stepper */}
+      <div className="care-progress-stepper" aria-label="Care progress">
+        <button
+          type="button"
+          className={`stepper-node ${userLocation ? "done" : "active"}`}
+          onClick={openLocationPrompt}
+        >
+          <span className="stepper-badge">{userLocation ? "✓" : "1"}</span>
+          <span>{t("careYourLocation")}</span>
+        </button>
+        <span className="stepper-line" />
+        <div
+          className={`stepper-node ${
+            messages.length > 0 ? "done" : currentStage === 2 ? "active" : ""
+          }`}
+        >
+          <span className="stepper-badge">{messages.length > 0 ? "✓" : "2"}</span>
+          <span>{t("careTabGuide")}</span>
+        </div>
+        <span className="stepper-line" />
+        <div
+          className={`stepper-node ${
+            rightMode !== "overview" ? "active" : ""
+          }`}
+        >
+          <span className="stepper-badge">3</span>
+          <span>
+            {rightMode === "remedies"
+              ? t("careTabRemedies")
+              : t("careTabDoctors")}
+          </span>
+        </div>
+      </div>
 
       {/* Two-Pane Layout */}
       <div className="care-split-grid">
@@ -553,6 +619,20 @@ function Assistant() {
             </div>
           )}
 
+          <div className="quick-symptom-strip">
+            {quickSymptoms.map((sym) => (
+              <button
+                key={sym}
+                type="button"
+                className="symptom-tag-btn"
+                onClick={() => appendSymptomToInput(sym)}
+                disabled={sending}
+              >
+                + {sym}
+              </button>
+            ))}
+          </div>
+
           <form className="chat-composer" onSubmit={handleSubmit}>
             <input
               type="text"
@@ -702,19 +782,51 @@ function Assistant() {
                   <div className="remedy-header-box">
                     <span className="eyebrow">{t("careRemediesHeading")}</span>
                     <h2>{remedyData.condition_summary}</h2>
+                    <div className="remedy-progress-row">
+                      <span>
+                        Self-Care Checklist: {completedRemedyCount} /{" "}
+                        {remedyData.remedies.length}
+                      </span>
+                      <div className="confidence-bar">
+                        <div
+                          className="confidence-fill"
+                          style={{
+                            width: `${Math.round(
+                              (completedRemedyCount /
+                                Math.max(1, remedyData.remedies.length)) *
+                                100
+                            )}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
                   </div>
 
                   <div className="remedy-cards-stack">
-                    {remedyData.remedies.map((item, idx) => (
-                      <article className="remedy-item-card" key={item.title}>
-                        <div className="remedy-item-head">
-                          <span className="remedy-num">{idx + 1}</span>
-                          <h3>{item.title}</h3>
-                        </div>
-                        <p>{item.instructions}</p>
-                        {item.why_it_helps && <small>{item.why_it_helps}</small>}
-                      </article>
-                    ))}
+                    {remedyData.remedies.map((item, idx) => {
+                      const isDone = Boolean(checkedRemedies[item.title]);
+                      return (
+                        <article
+                          className={`remedy-item-card interactive ${
+                            isDone ? "done" : ""
+                          }`}
+                          key={item.title}
+                          onClick={() => toggleRemedyDone(item.title)}
+                        >
+                          <div className="remedy-item-head">
+                            <span className="remedy-num">
+                              {isDone ? <CheckCircleIcon size={14} /> : idx + 1}
+                            </span>
+                            <h3>{item.title}</h3>
+                            <span className="remedy-check-tag">
+                              {isDone ? "Done" : "Mark done"}
+                            </span>
+                          </div>
+                          <p>{item.instructions}</p>
+                          {item.why_it_helps && <small>{item.why_it_helps}</small>}
+                        </article>
+                      );
+                    })}
                   </div>
 
                   {remedyData.precautions?.length > 0 && (

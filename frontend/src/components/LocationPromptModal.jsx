@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useLanguage } from "../context/useLanguage";
 import { useUserLocation } from "../context/useLocationContext";
+import { useToast } from "../context/useToast";
 import {
   CloseIcon,
   CompassIcon,
@@ -10,6 +11,7 @@ import {
 
 function LocationPromptModal() {
   const { t } = useLanguage();
+  const { showToast } = useToast();
   const {
     promptOpen,
     locating,
@@ -26,6 +28,7 @@ function LocationPromptModal() {
   const handleUseGps = async () => {
     const loc = await detectCurrentLocation();
     if (loc) {
+      showToast(`Location set: ${loc.label.split(",")[0]}`);
       closeLocationPrompt();
     }
   };
@@ -34,6 +37,7 @@ function LocationPromptModal() {
     e.preventDefault();
     const loc = await setManualLocation(cityInput);
     if (loc) {
+      showToast(`Location set: ${loc.label.split(",")[0]}`);
       setCityInput("");
       closeLocationPrompt();
     }

@@ -25,11 +25,16 @@ class Settings:
         )
 
         self.SECRET_KEY: str = os.getenv("SECRET_KEY", "").strip()
-        if not self.SECRET_KEY:
-            if self.ENVIRONMENT == "production":
+        if self.ENVIRONMENT == "production":
+            if (
+                not self.SECRET_KEY
+                or self.SECRET_KEY == _DEFAULT_DEV_SECRET
+                or len(self.SECRET_KEY) < 32
+            ):
                 raise RuntimeError(
-                    "SECRET_KEY environment variable must be set in production."
+                    "In production, SECRET_KEY must be set to a random secret of at least 32 characters."
                 )
+        elif not self.SECRET_KEY:
             self.SECRET_KEY = _DEFAULT_DEV_SECRET
 
         self.ALGORITHM: str = os.getenv("JWT_ALGORITHM", "HS256")

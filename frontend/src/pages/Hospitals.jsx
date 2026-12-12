@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import api, { extractApiError } from "../services/api";
+import { useLanguage } from "../context/useLanguage";
 import { useUserLocation } from "../context/useLocationContext";
-import HospitalMap from "../components/HospitalMap";
+import InAppRoutePanel from "../components/InAppRoutePanel";
 import {
   ActivityPulseIcon,
   AlertTriangleIcon,
   CompassIcon,
-  ExternalLinkIcon,
   HospitalBuildingIcon,
   InfoCircleIcon,
   MapPinIcon,
@@ -26,6 +26,7 @@ const SPECIALTY_OPTIONS = [
 function Hospitals() {
   const [searchParams] = useSearchParams();
   const initialSpecialty = searchParams.get("specialty") || "";
+  const { t } = useLanguage();
   const { userLocation } = useUserLocation();
 
   const [locationQuery, setLocationQuery] = useState(
@@ -43,14 +44,14 @@ function Hospitals() {
   const [locating, setLocating] = useState(false);
   const [error, setError] = useState("");
 
-  const loadRouteForHospital = useCallback(async (center, hospital) => {
-    if (!center || !hospital) return;
+  const loadRouteForHospital = useCallback(async (origin, hospital) => {
+    if (!origin || !hospital) return;
     setLoadingRoute(true);
     try {
       const res = await api.get("/hospitals/route", {
         params: {
-          from_lat: center.lat,
-          from_lon: center.lon,
+          from_lat: origin.lat,
+          from_lon: origin.lon,
           to_lat: hospital.lat,
           to_lon: hospital.lon,
         },
@@ -167,12 +168,9 @@ function Hospitals() {
     <div className="hospitals-page">
       <section className="page-hero-card compact">
         <div className="page-hero-text">
-          <span className="eyebrow">OPENSTREETMAP HEALTHCARE DIRECTORY</span>
-          <h1>Hospital Recommendations &amp; Map</h1>
-          <p>
-            Search real nearby hospitals and clinics powered by live
-            OpenStreetMap data with interactive route mapping and directions.
-          </p>
+          <span className="eyebrow">{t("hospEyebrow")}</span>
+          <h1>{t("hospTitle")}</h1>
+          <p>{t("hospSub")}</p>
         </div>
 
         <div className="predict-header-icon">
@@ -180,16 +178,15 @@ function Hospitals() {
         </div>
       </section>
 
-      {/* Search & Filters */}
       <form className="hospital-search-bar" onSubmit={handleSearch}>
         <div className="hospital-input-group">
           <SearchIcon size={17} />
           <input
             type="text"
-            placeholder="Enter city, neighborhood, or postal code (e.g. Mumbai, Boston, London)"
+            placeholder={t("hospSearchPlaceholder")}
             value={locationQuery}
             onChange={(e) => setLocationQuery(e.target.value)}
-            aria-label="City or address"
+            aria-label={t("hospSearchPlaceholder")}
           />
         </div>
 
@@ -210,15 +207,15 @@ function Hospitals() {
           onChange={(e) => setRadiusKm(e.target.value)}
           aria-label="Search radius"
         >
-          <option value="5">Within 5 km</option>
-          <option value="10">Within 10 km</option>
-          <option value="15">Within 15 km</option>
-          <option value="25">Within 25 km</option>
+          <option value="5">5 km</option>
+          <option value="10">10 km</option>
+          <option value="15">15 km</option>
+          <option value="25">25 km</option>
         </select>
 
         <button type="submit" className="primary-btn" disabled={loading || locating}>
           <MapPinIcon size={16} />
-          <span>{loading ? "Searching..." : "Find Hospitals"}</span>
+          <span>{loading ? t("hospSearching") : t("hospFindBtn")}</span>
         </button>
 
         <button
@@ -228,7 +225,7 @@ function Hospitals() {
           disabled={loading || locating}
         >
           <CompassIcon size={16} />
-          <span>{locating ? "Locating..." : "Use My Location"}</span>
+          <span>{locating ? t("locDetecting") : t("hospMyLocBtn")}</span>
         </button>
       </form>
 
@@ -244,31 +241,26 @@ function Hospitals() {
           <div className="state-icon pulse">
             <ActivityPulseIcon size={28} />
           </div>
-          <h2>Searching Nearby Hospitals...</h2>
-          <p>Querying genuine OpenStreetMap facility records in your area.</p>
+          <h2>{t("hospSearching")}</h2>
         </div>
       ) : !result ? (
         <div className="history-empty">
           <div className="history-empty-icon">
             <HospitalBuildingIcon size={30} />
           </div>
-          <h2>Locate Real Nearby Hospitals</h2>
-          <p>
-            Enter any city or click <strong>Use My Location</strong> above to
-            view genuine nearby hospitals and clinics plotted on an interactive
-            OpenStreetMap view.
-          </p>
+          <h2>{t("hospTitle")}</h2>
+          <p>{t("hospSub")}</p>
         </div>
       ) : (
         <div className="hospital-results-section fade-in">
           <div className="hospital-meta-bar">
             <div>
-              <strong>{result.total_found} facilities found</strong> near{" "}
+              <strong>
+                {result.total_found} {t("navHospitals")}
+              </strong>{" "}
               <span>{result.query_center.display_name}</span>
               {result.specialty_focus && (
-                <span className="vital-chip info">
-                  Focus: {result.specialty_focus}
-                </span>
+                <span className="vital-chip info">{result.specialty_focus}</span>
               )}
             </div>
             <small>{result.attribution}</small>
@@ -277,14 +269,9 @@ function Hospitals() {
           {result.hospitals.length === 0 ? (
             <div className="empty-inline">
               <h3>No tagged hospitals found within {result.radius_km} km</h3>
-              <p>
-                Try increasing your search radius to 15 km or 25 km, or search a
-                broader city name.
-              </p>
             </div>
           ) : (
             <div className="hospital-split-layout">
-              {/* List */}
               <div className="hospital-cards-list">
                 {result.hospitals.map((hospital, idx) => {
                   const isSelected = hospital.id === selectedHospitalId;
@@ -301,7 +288,7 @@ function Hospitals() {
                             <h3>{hospital.name}</h3>
                             <span className="hospital-type-meta">
                               {hospital.facility_type} &bull;{" "}
-                              {hospital.distance_km} km away
+                              {hospital.distance_km} km {t("hospAway")}
                             </span>
                           </div>
                         </div>
@@ -347,81 +334,33 @@ function Hospitals() {
                           </a>
                         )}
 
-                        {hospital.website && (
-                          <a
-                            href={
-                              hospital.website.startsWith("http")
-                                ? hospital.website
-                                : `https://${hospital.website}`
-                            }
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="hospital-action-link"
-                          >
-                            <ExternalLinkIcon size={13} />
-                            <span>Website</span>
-                          </a>
-                        )}
-
-                        <a
-                          href={hospital.directions_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
+                        <button
+                          type="button"
                           className="hospital-action-link primary"
+                          onClick={() => handleSelectHospital(hospital)}
                         >
                           <CompassIcon size={13} />
-                          <span>Directions</span>
-                        </a>
+                          <span>{t("hospStartNav")}</span>
+                        </button>
                       </div>
                     </article>
                   );
                 })}
               </div>
 
-              {/* Interactive Map */}
               <div className="hospital-map-panel">
-                <HospitalMap
+                <InAppRoutePanel
                   center={result.query_center}
                   hospitals={result.hospitals}
-                  selectedHospitalId={selectedHospitalId}
-                  onSelectHospital={(id) => {
+                  selectedHospital={selectedHospital}
+                  onSelectHospitalById={(id) => {
                     const found = result.hospitals.find((h) => h.id === id);
                     if (found) handleSelectHospital(found);
                   }}
-                  routeCoords={routeInfo?.coordinates || []}
+                  routeInfo={routeInfo}
+                  loadingRoute={loadingRoute}
+                  onRecalculateFromLiveGps={loadRouteForHospital}
                 />
-                {selectedHospital && (
-                  <div className="route-summary-strip">
-                    <div>
-                      <strong>Route to {selectedHospital.name}</strong>
-                      <span>
-                        {loadingRoute
-                          ? "Calculating route..."
-                          : routeInfo
-                          ? `${routeInfo.distance_km} km${
-                              routeInfo.duration_minutes
-                                ? ` • ~${Math.round(
-                                    routeInfo.duration_minutes
-                                  )} min drive`
-                                : ""
-                            }`
-                          : `${selectedHospital.distance_km} km straight line`}
-                      </span>
-                    </div>
-                    <a
-                      href={
-                        routeInfo?.external_directions_url ||
-                        selectedHospital.directions_url
-                      }
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="hospital-action-link primary"
-                    >
-                      <CompassIcon size={13} />
-                      <span>Open Route on Map</span>
-                    </a>
-                  </div>
-                )}
                 <div className="hospital-map-caption">
                   <InfoCircleIcon size={15} />
                   <span>{result.guidance_note}</span>

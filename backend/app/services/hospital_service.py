@@ -440,13 +440,34 @@ def find_nearby_hospitals(
     }
 
 
+def _format_step_instruction(maneuver_type: str, modifier: Optional[str], street: str) -> str:
+    road = f" onto {street}" if street else ""
+    mod = (modifier or "").replace("_", " ").strip()
+
+    if maneuver_type == "depart":
+        return f"Start heading {mod or 'forward'}{road}".strip()
+    if maneuver_type == "arrive":
+        return "Arrive at the selected hospital"
+    if maneuver_type == "roundabout" or maneuver_type == "rotary":
+        return f"Enter roundabout and continue{road}".strip()
+    if maneuver_type == "fork":
+        return f"Keep {mod or 'on path'} at fork{road}".strip()
+    if maneuver_type == "merge":
+        return f"Merge {mod or ''}{road}".strip()
+    if maneuver_type == "new name":
+        return f"Continue{road}".strip()
+    if mod:
+        return f"Turn {mod}{road}".strip()
+    return f"Continue{road}".strip()
+
+
 def get_hospital_route(
     from_lat: float,
     from_lon: float,
     to_lat: float,
     to_lon: float,
 ) -> Dict[str, Any]:
-    """Fetch street-level route geometry and ETA from OpenStreetMap OSRM."""
+    """Fetch street-level route geometry, turn-by-turn steps, and ETA from OpenStreetMap OSRM."""
     external_url = (
         f"https://www.openstreetmap.org/directions?from={from_lat},{from_lon}"
         f"&to={to_lat},{to_lon}"
@@ -455,9 +476,9 @@ def get_hospital_route(
     try:
         resp = httpx.get(
             f"https://router.project-osrm.org/route/v1/driving/{from_lon},{from_lat};{to_lon},{to_lat}",
-            params={"overview": "full", "geometries": "geojson"},
+            params={"overview": "full", "geometries": "geojson", "steps": "true"},
             headers=OSM_HEADERS,
-            timeout=8.0,
+            timeout=9.0,
         )
         if resp.status_code == 200:
             data = resp.json()
@@ -465,12 +486,36 @@ def get_hospital_route(
             if routes:
                 best = routes[0]
                 raw_coords = (best.get("geometry") or {}).get("coordinates") or []
-                # Convert GeoJSON [lon, lat] -> Leaflet [lat, lon]
                 lat_lon_coords = [
                     [float(pt[1]), float(pt[0])]
                     for pt in raw_coords
                     if isinstance(pt, (list, tuple)) and len(pt) >= 2
                 ]
+                steps_out: List[Dict[str, Any]] = []
+                for leg in best.get("legs") or []:
+                    for step in leg.get("steps") or []:
+                        maneuver = step.get("maneuver") or {}
+                        loc = maneuver.get("location") or []
+                        if len(loc) < 2:
+                            continue
+                        m_type = str(maneuver.get("type") or "turn")
+                        modifier = maneuver.get("modifier")
+                        street = str(step.get("name") or "").strip()
+                        steps_out.append(
+                            {
+                                "instruction": _format_step_instruction(
+                                    m_type, modifier, street
+                                ),
+                                "street_name": street or None,
+                                "distance_m": round(float(step.get("distance") or 0.0), 1),
+                                "duration_s": round(float(step.get("duration") or 0.0), 1),
+                                "lat": float(loc[1]),
+                                "lon": float(loc[0]),
+                                "maneuver_type": m_type,
+                                "modifier": modifier,
+                            }
+                        )
+
                 if len(lat_lon_coords) >= 2:
                     dist_km = round(float(best.get("distance", 0.0)) / 1000.0, 2)
                     duration_min = round(float(best.get("duration", 0.0)) / 60.0, 1)
@@ -479,6 +524,7 @@ def get_hospital_route(
                         "distance_km": dist_km,
                         "duration_minutes": duration_min,
                         "route_source": "OpenStreetMap OSRM",
+                        "steps": steps_out,
                         "external_directions_url": external_url,
                     }
     except Exception:
@@ -489,6 +535,28 @@ def get_hospital_route(
         "coordinates": [[from_lat, from_lon], [to_lat, to_lon]],
         "distance_km": straight_km,
         "duration_minutes": None,
-        "route_source": "Direct Distance Reference (OpenStreetMap Directions link available)",
+        "route_source": "Direct Map Reference Line",
+        "steps": [
+            {
+                "instruction": "Head directly toward the selected hospital marker on the map",
+                "street_name": None,
+                "distance_m": round(straight_km * 1000.0, 1),
+                "duration_s": 0.0,
+                "lat": from_lat,
+                "lon": from_lon,
+                "maneuver_type": "depart",
+                "modifier": None,
+            },
+            {
+                "instruction": "Arrive at the selected hospital",
+                "street_name": None,
+                "distance_m": 0.0,
+                "duration_s": 0.0,
+                "lat": to_lat,
+                "lon": to_lon,
+                "maneuver_type": "arrive",
+                "modifier": None,
+            },
+        ],
         "external_directions_url": external_url,
     }

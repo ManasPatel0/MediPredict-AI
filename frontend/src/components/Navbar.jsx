@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
+import { useLanguage } from "../context/useLanguage";
 import { useUserLocation } from "../context/useLocationContext";
+import LanguageSwitcher from "./LanguageSwitcher";
 import {
   CloseIcon,
   LogoutIcon,
@@ -13,6 +15,7 @@ import {
 function Navbar() {
   const navigate = useNavigate();
   const { isAuthenticated, user, logout } = useAuth();
+  const { t } = useLanguage();
   const { userLocation, openLocationPrompt, clearLocation } = useUserLocation();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -30,8 +33,8 @@ function Navbar() {
 
   const userInitial = user?.full_name?.trim()?.charAt(0).toUpperCase() || "U";
   const shortLoc = userLocation?.label
-    ? userLocation.label.split(",")[0].slice(0, 18)
-    : "Set Location";
+    ? userLocation.label.split(",")[0].slice(0, 16)
+    : t("navSetLocation");
 
   return (
     <header className="navbar">
@@ -60,7 +63,7 @@ function Navbar() {
           aria-label="Primary navigation"
         >
           <NavLink to="/" end className={navClass} onClick={closeMenu}>
-            Home
+            {t("navHome")}
           </NavLink>
 
           {isAuthenticated ? (
@@ -70,26 +73,28 @@ function Navbar() {
                 className={navClass}
                 onClick={closeMenu}
               >
-                Care Assistant
+                {t("navCareAssistant")}
               </NavLink>
               <NavLink
                 to="/dashboard"
                 className={navClass}
                 onClick={closeMenu}
               >
-                Dashboard
+                {t("navDashboard")}
               </NavLink>
               <NavLink to="/predict" className={navClass} onClick={closeMenu}>
-                AI Predict
+                {t("navPredict")}
               </NavLink>
               <NavLink to="/history" className={navClass} onClick={closeMenu}>
-                History
+                {t("navHistory")}
               </NavLink>
               <NavLink to="/hospitals" className={navClass} onClick={closeMenu}>
-                Hospitals
+                {t("navHospitals")}
               </NavLink>
 
               <div className="nav-user-group">
+                <LanguageSwitcher variant="compact" />
+
                 <button
                   type="button"
                   className="nav-location-pill"
@@ -97,7 +102,7 @@ function Navbar() {
                     closeMenu();
                     openLocationPrompt();
                   }}
-                  title={userLocation?.label || "Set your current location"}
+                  title={userLocation?.label || t("navSetLocation")}
                 >
                   <MapPinIcon size={14} />
                   <span>{shortLoc}</span>
@@ -116,21 +121,22 @@ function Navbar() {
                   className="logout-btn"
                 >
                   <LogoutIcon size={16} />
-                  <span>Logout</span>
+                  <span>{t("navLogout")}</span>
                 </button>
               </div>
             </>
           ) : (
             <div className="nav-auth-group">
+              <LanguageSwitcher variant="compact" />
               <NavLink to="/login" className={navClass} onClick={closeMenu}>
-                Login
+                {t("navLogin")}
               </NavLink>
               <Link
                 to="/signup"
                 className="nav-signup"
                 onClick={closeMenu}
               >
-                Get Started
+                {t("navGetStarted")}
               </Link>
             </div>
           )}

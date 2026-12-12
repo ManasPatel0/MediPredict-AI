@@ -37,9 +37,21 @@ class HospitalSearchResponse(BaseModel):
     hospitals: List[HospitalItem]
 
 
+class RouteStepItem(BaseModel):
+    instruction: str
+    street_name: Optional[str] = None
+    distance_m: float
+    duration_s: float
+    lat: float
+    lon: float
+    maneuver_type: str
+    modifier: Optional[str] = None
+
+
 class HospitalRouteResponse(BaseModel):
     coordinates: List[List[float]]
     distance_km: float
     duration_minutes: Optional[float] = None
     route_source: str
+    steps: List[RouteStepItem] = []
     external_directions_url: str

@@ -14,6 +14,7 @@ class PredictionCreate(BaseModel):
     blood_pressure: float = Field(
         ..., ge=40.0, le=260.0, description="Systolic blood pressure in mmHg (40-260)"
     )
+    language: Literal["en", "hi", "hinglish"] = "en"
 
     @field_validator("gender", mode="before")
     @classmethod

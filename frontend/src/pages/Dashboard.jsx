@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api, { extractApiError } from "../services/api";
 import { useAuth } from "../context/useAuth";
+import { useLanguage } from "../context/useLanguage";
 import { useUserLocation } from "../context/useLocationContext";
 import {
   classifyBloodPressure,
@@ -25,6 +26,7 @@ import {
 
 function Dashboard() {
   const { user: contextUser, refreshUser } = useAuth();
+  const { t } = useLanguage();
   const { userLocation, openLocationPrompt } = useUserLocation();
   const [user, setUser] = useState(contextUser);
   const [predictions, setPredictions] = useState([]);
@@ -86,8 +88,7 @@ function Dashboard() {
           <div className="state-icon pulse">
             <ActivityPulseIcon size={28} />
           </div>
-          <h2>Loading Dashboard...</h2>
-          <p>Fetching your profile and health prediction summary.</p>
+          <h2>Loading...</h2>
         </div>
       </div>
     );
@@ -98,12 +99,12 @@ function Dashboard() {
       <div className="page-shell">
         <div className="state-card error">
           <div className="state-icon error">!</div>
-          <h2>Unable to Load Dashboard</h2>
+          <h2>{t("dashEyebrow")}</h2>
           <p>{error}</p>
           <div className="state-actions">
             <button type="button" className="primary-btn" onClick={loadDashboard}>
               <RefreshIcon size={16} />
-              <span>Try Again</span>
+              <span>Retry</span>
             </button>
           </div>
         </div>
@@ -120,19 +121,18 @@ function Dashboard() {
       {/* Header */}
       <section className="page-hero-card">
         <div className="page-hero-text">
-          <span className="eyebrow">PATIENT ANALYTICS WORKSPACE</span>
-          <h1>Welcome back, {user?.full_name}</h1>
-          <p>
-            Review your recent AI health screenings, vital trends, and launch a
-            new health risk evaluation anytime.
-          </p>
+          <span className="eyebrow">{t("dashEyebrow")}</span>
+          <h1>
+            {t("dashWelcome")}, {user?.full_name}
+          </h1>
+          <p>{t("dashSub")}</p>
         </div>
 
         <div className="hero-user-badge">
           <div className="user-avatar">{userInitial}</div>
           <Link to="/predict" className="primary-btn">
             <BrainSparkIcon size={17} />
-            <span>New Prediction</span>
+            <span>{t("dashNewPred")}</span>
           </Link>
         </div>
       </section>
@@ -144,9 +144,8 @@ function Dashboard() {
             <ChartHistoryIcon size={22} />
           </div>
           <div>
-            <span className="stat-label">Total Screenings</span>
+            <span className="stat-label">{t("dashTotalScreenings")}</span>
             <strong className="stat-value">{predictions.length}</strong>
-            <small className="stat-sub">Saved to your account</small>
           </div>
         </article>
 
@@ -155,16 +154,16 @@ function Dashboard() {
             <BrainSparkIcon size={22} />
           </div>
           <div>
-            <span className="stat-label">Latest Screening</span>
+            <span className="stat-label">{t("dashLatestScreening")}</span>
             <strong className="stat-value compact">
-              {latest ? latest.predicted_disease || "Assessed" : "None yet"}
+              {latest ? latest.predicted_disease || "Assessed" : "—"}
             </strong>
             <small className="stat-sub">
               {latest
                 ? hasValidConfidence(latest.confidence)
-                  ? `Record #${latest.id} • ${latest.confidence}% confidence`
-                  : `Record #${latest.id}`
-                : "Run your first AI prediction"}
+                  ? `#${latest.id} • ${latest.confidence}%`
+                  : `#${latest.id}`
+                : ""}
             </small>
           </div>
         </article>
@@ -174,16 +173,14 @@ function Dashboard() {
             <ActivityPulseIcon size={22} />
           </div>
           <div>
-            <span className="stat-label">Latest Vitals</span>
+            <span className="stat-label">{t("dashLatestVitals")}</span>
             <strong className="stat-value compact">
               {latest
                 ? `BMI ${latest.bmi} • Glu ${latest.glucose}`
-                : "No vitals logged"}
+                : "—"}
             </strong>
             <small className="stat-sub">
-              {latest
-                ? `BP ${latest.blood_pressure} mmHg`
-                : "Submit vitals on Predict page"}
+              {latest ? `BP ${latest.blood_pressure} mmHg` : ""}
             </small>
           </div>
         </article>
@@ -193,9 +190,9 @@ function Dashboard() {
             <ShieldCheckIcon size={22} />
           </div>
           <div>
-            <span className="stat-label">Account Security</span>
-            <strong className="stat-value compact">Protected</strong>
-            <small className="stat-sub">JWT session active</small>
+            <span className="stat-label">{t("dashAccountSecurity")}</span>
+            <strong className="stat-value compact">{t("dashProtected")}</strong>
+            <small className="stat-sub">JWT Active</small>
           </div>
         </article>
       </section>
@@ -206,11 +203,11 @@ function Dashboard() {
         <div className="dashboard-card">
           <div className="card-header">
             <div>
-              <span className="card-label">RECENT ACTIVITY</span>
-              <h2>Latest Health Predictions</h2>
+              <span className="card-label">{t("dashRecentActivity")}</span>
+              <h2>{t("dashLatestTitle")}</h2>
             </div>
             <Link to="/history" className="text-link">
-              View All <ArrowRightIcon size={15} />
+              {t("dashViewAll")} <ArrowRightIcon size={15} />
             </Link>
           </div>
 
@@ -219,13 +216,10 @@ function Dashboard() {
               <div className="empty-inline-icon">
                 <StethoscopeIcon size={24} />
               </div>
-              <h3>No screenings recorded yet</h3>
-              <p>
-                Submit your age, BMI, glucose, and blood pressure to receive an
-                AI-powered health screening insight.
-              </p>
+              <h3>{t("histEmptyTitle")}</h3>
+              <p>{t("histEmptyDesc")}</p>
               <Link to="/predict" className="primary-btn">
-                Start First Screening
+                {t("dashNewPred")}
               </Link>
             </div>
           ) : (
@@ -270,8 +264,8 @@ function Dashboard() {
           <div className="dashboard-card">
             <div className="card-header">
               <div>
-                <span className="card-label">QUICK ACTIONS</span>
-                <h2>Health Tools</h2>
+                <span className="card-label">{t("dashQuickActions")}</span>
+                <h2>{t("dashHealthTools")}</h2>
               </div>
               <div className="card-icon">
                 <StethoscopeIcon size={20} />
@@ -279,13 +273,26 @@ function Dashboard() {
             </div>
 
             <div className="quick-actions">
-              <Link to="/predict" className="action-btn primary-action">
+              <Link to="/assistant" className="action-btn primary-action">
+                <span className="action-icon-box">
+                  <MessageBotIcon size={19} />
+                </span>
+                <div>
+                  <strong>{t("navCareAssistant")}</strong>
+                  <small>{t("homeStep1Desc")}</small>
+                </div>
+                <span className="action-arrow">
+                  <ArrowRightIcon size={18} />
+                </span>
+              </Link>
+
+              <Link to="/predict" className="action-btn">
                 <span className="action-icon-box">
                   <BrainSparkIcon size={19} />
                 </span>
                 <div>
-                  <strong>New AI Health Prediction</strong>
-                  <small>Analyze BMI, glucose, blood pressure &amp; age</small>
+                  <strong>{t("dashNewPred")}</strong>
+                  <small>{t("predSub")}</small>
                 </div>
                 <span className="action-arrow">
                   <ArrowRightIcon size={18} />
@@ -297,21 +304,8 @@ function Dashboard() {
                   <ChartHistoryIcon size={19} />
                 </span>
                 <div>
-                  <strong>Prediction History</strong>
-                  <small>Review and filter past screening records</small>
-                </div>
-                <span className="action-arrow">
-                  <ArrowRightIcon size={18} />
-                </span>
-              </Link>
-
-              <Link to="/assistant" className="action-btn">
-                <span className="action-icon-box">
-                  <MessageBotIcon size={19} />
-                </span>
-                <div>
-                  <strong>AI Healthcare Assistant</strong>
-                  <small>Ask questions about metrics &amp; doctor visits</small>
+                  <strong>{t("navHistory")}</strong>
+                  <small>{t("histSub")}</small>
                 </div>
                 <span className="action-arrow">
                   <ArrowRightIcon size={18} />
@@ -323,8 +317,8 @@ function Dashboard() {
                   <HospitalBuildingIcon size={19} />
                 </span>
                 <div>
-                  <strong>Find Nearby Hospitals</strong>
-                  <small>Live OpenStreetMap hospital locator &amp; map</small>
+                  <strong>{t("navHospitals")}</strong>
+                  <small>{t("hospSub")}</small>
                 </div>
                 <span className="action-arrow">
                   <ArrowRightIcon size={18} />
@@ -336,8 +330,8 @@ function Dashboard() {
           <div className="dashboard-card profile-card">
             <div className="card-header">
               <div>
-                <span className="card-label">ACCOUNT</span>
-                <h2>Your Profile</h2>
+                <span className="card-label">{t("dashAccount")}</span>
+                <h2>{t("dashProfile")}</h2>
               </div>
               <div className="card-icon">
                 <UserProfileIcon size={20} />
@@ -346,7 +340,7 @@ function Dashboard() {
 
             <div className="profile-details">
               <div className="profile-item">
-                <span>Full Name</span>
+                <span>{t("fullNameLabel")}</span>
                 {editingName ? (
                   <form className="inline-edit-form" onSubmit={handleSaveProfile}>
                     <input
@@ -362,7 +356,7 @@ function Dashboard() {
                       className="secondary-btn small"
                       disabled={savingName}
                     >
-                      {savingName ? "Saving..." : "Save"}
+                      {savingName ? "..." : t("locSave")}
                     </button>
                     <button
                       type="button"
@@ -391,23 +385,25 @@ function Dashboard() {
               </div>
               {profileMsg && <span className="field-error">{profileMsg}</span>}
               <div className="profile-item">
-                <span>Email Address</span>
+                <span>{t("emailLabel")}</span>
                 <strong>{user?.email}</strong>
               </div>
               <div className="profile-item">
-                <span>Patient Account ID</span>
+                <span>ID</span>
                 <strong>#{user?.id}</strong>
               </div>
               <div className="profile-item">
-                <span>Saved Location</span>
+                <span>{t("dashSavedLocation")}</span>
                 <div className="inline-edit-value">
-                  <strong>{userLocation ? userLocation.label.split(",")[0] : "Not set"}</strong>
+                  <strong>
+                    {userLocation ? userLocation.label.split(",")[0] : t("careLocNotSet")}
+                  </strong>
                   <button
                     type="button"
                     className="link-inline-btn"
                     onClick={openLocationPrompt}
                   >
-                    {userLocation ? "Change" : "Set"}
+                    {userLocation ? t("careChange") : t("careSetLoc")}
                   </button>
                 </div>
               </div>
@@ -422,12 +418,8 @@ function Dashboard() {
           <InfoCircleIcon size={20} />
         </div>
         <div>
-          <h3>Clinical Awareness Disclaimer</h3>
-          <p>
-            AI screening insights are for informational guidance only and do not
-            constitute a confirmed diagnosis or substitute for consulting a
-            qualified healthcare provider.
-          </p>
+          <h3>{t("homeNoticeTitle")}</h3>
+          <p>{t("homeNoticeBody")}</p>
         </div>
       </section>
     </div>

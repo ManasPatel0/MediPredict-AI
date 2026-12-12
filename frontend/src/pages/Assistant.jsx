@@ -1,15 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import api, { extractApiError } from "../services/api";
+import { useLanguage } from "../context/useLanguage";
 import { useUserLocation } from "../context/useLocationContext";
-import HospitalMap from "../components/HospitalMap";
+import InAppRoutePanel from "../components/InAppRoutePanel";
 import {
   ActivityPulseIcon,
   AlertTriangleIcon,
   BrainSparkIcon,
-  CheckCircleIcon,
-  CompassIcon,
-  ExternalLinkIcon,
   HospitalBuildingIcon,
   InfoCircleIcon,
   MapPinIcon,
@@ -21,41 +19,53 @@ import {
   TrashIcon,
 } from "../components/Icons";
 
-const STARTER_PROMPTS = [
-  "I have a mild headache and sore throat since morning",
-  "Mujhe 2 din se halka bukhar aur khansi hai",
-  "I feel acidity and mild stomach discomfort after meals",
-  "What do my latest health screening numbers mean?",
-];
+const STARTER_PROMPTS_BY_LANG = {
+  en: [
+    "I have a mild headache and sore throat since morning",
+    "I feel acidity and mild stomach discomfort after meals",
+    "I have had a mild cough and body ache for 2 days",
+    "What do my latest health screening numbers mean?",
+  ],
+  hi: [
+    "मुझे सुबह से हल्का सिरदर्द और गले में खराश है",
+    "खाने के बाद हल्की एसिडिटी और पेट में बेचैनी हो रही है",
+    "मुझे 2 दिन से हल्की खांसी और शरीर दर्द है",
+    "मेरी पिछली स्वास्थ्य जांच की रिपोर्ट का क्या मतलब है?",
+  ],
+  hinglish: [
+    "Mujhe subah se halka sar dard aur gale me kharash hai",
+    "Khane ke baad thodi acidity aur pet me jalan ho rahi hai",
+    "Mujhe 2 din se halka bukhar aur khansi hai",
+    "Meri latest health screening report ka kya matlab hai?",
+  ],
+};
 
 function Assistant() {
   const [searchParams] = useSearchParams();
   const predictionIdParam = searchParams.get("predictionId");
+  const { language, t } = useLanguage();
   const { userLocation, openLocationPrompt } = useUserLocation();
 
-  // Left Pane: Chatbot State
+  const starterPrompts =
+    STARTER_PROMPTS_BY_LANG[language] || STARTER_PROMPTS_BY_LANG.en;
+
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [includeLatestContext, setIncludeLatestContext] = useState(true);
-  const [suggestions, setSuggestions] = useState(STARTER_PROMPTS);
+  const [suggestions, setSuggestions] = useState(starterPrompts);
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [sending, setSending] = useState(false);
   const [clearing, setClearing] = useState(false);
   const [chatError, setChatError] = useState("");
 
-  // Triage Choice State
   const [triageMeta, setTriageMeta] = useState(null);
   const [emergencyBanner, setEmergencyBanner] = useState(false);
-
-  // Right Pane: Dedicated Guided Action Mode ("overview" | "remedies" | "hospitals")
   const [rightMode, setRightMode] = useState("overview");
 
-  // Remedies State
   const [remedyData, setRemedyData] = useState(null);
   const [loadingRemedies, setLoadingRemedies] = useState(false);
   const [remedyError, setRemedyError] = useState("");
 
-  // Nearby Hospitals & Map Route State
   const [hospitalResult, setHospitalResult] = useState(null);
   const [loadingHospitals, setLoadingHospitals] = useState(false);
   const [hospitalError, setHospitalError] = useState("");
@@ -64,6 +74,12 @@ function Assistant() {
   const [loadingRoute, setLoadingRoute] = useState(false);
 
   const messagesEndRef = useRef(null);
+
+  useEffect(() => {
+    if (messages.length === 0) {
+      setSuggestions(STARTER_PROMPTS_BY_LANG[language] || STARTER_PROMPTS_BY_LANG.en);
+    }
+  }, [language, messages.length]);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -92,14 +108,14 @@ function Assistant() {
     scrollToBottom();
   }, [messages, sending]);
 
-  const loadRouteForHospital = useCallback(async (center, hospital) => {
-    if (!center || !hospital) return;
+  const loadRouteForHospital = useCallback(async (origin, hospital) => {
+    if (!origin || !hospital) return;
     setLoadingRoute(true);
     try {
       const res = await api.get("/hospitals/route", {
         params: {
-          from_lat: center.lat,
-          from_lon: center.lon,
+          from_lat: origin.lat,
+          from_lon: origin.lon,
           to_lat: hospital.lat,
           to_lon: hospital.lon,
         },
@@ -156,7 +172,6 @@ function Assistant() {
     [userLocation, loadRouteForHospital]
   );
 
-  // If user just set location while waiting in Hospitals panel, load hospitals automatically
   useEffect(() => {
     if (
       rightMode === "hospitals" &&
@@ -189,6 +204,7 @@ function Assistant() {
       const res = await api.post("/chat/remedies", {
         issue_summary: issueSummary,
         include_latest_context: includeLatestContext,
+        language,
       });
       setRemedyData(res.data);
     } catch (err) {
@@ -228,6 +244,7 @@ function Assistant() {
       const body = {
         message: trimmed,
         include_latest_context: includeLatestContext,
+        language,
       };
       if (predictionIdParam && Number.isInteger(Number(predictionIdParam))) {
         body.prediction_id = Number(predictionIdParam);
@@ -310,7 +327,7 @@ function Assistant() {
       setHospitalResult(null);
       setRouteInfo(null);
       setRightMode("overview");
-      setSuggestions(STARTER_PROMPTS);
+      setSuggestions(starterPrompts);
     } catch (err) {
       setChatError(extractApiError(err, "Failed to clear chat history."));
     } finally {
@@ -323,16 +340,11 @@ function Assistant() {
 
   return (
     <div className="assistant-page">
-      {/* Header */}
       <section className="page-hero-card compact">
         <div className="page-hero-text">
-          <span className="eyebrow">GUIDED CARE WORKSPACE</span>
-          <h1>AI Symptom Care Assistant</h1>
-          <p>
-            Talk to our assistant on the left about any health problem. Based on
-            your choice, view safe home remedies or nearby doctors and map
-            routes on the right.
-          </p>
+          <span className="eyebrow">{t("careEyebrow")}</span>
+          <h1>{t("careTitle")}</h1>
+          <p>{t("careSub")}</p>
         </div>
 
         <div className="assistant-header-actions">
@@ -345,7 +357,7 @@ function Assistant() {
             <span>
               {userLocation
                 ? userLocation.label.split(",")[0]
-                : "Set Current Location"}
+                : t("careSetLoc")}
             </span>
           </button>
 
@@ -356,7 +368,7 @@ function Assistant() {
             disabled={messages.length === 0 || clearing}
           >
             <TrashIcon size={15} />
-            <span>{clearing ? "Clearing..." : "Clear Chat"}</span>
+            <span>{clearing ? "..." : t("careClearChat")}</span>
           </button>
         </div>
       </section>
@@ -367,17 +379,17 @@ function Assistant() {
           <div>
             <strong>Urgent Medical Attention Recommended</strong>
             <p>
-              Your symptoms may need immediate professional medical evaluation.
-              Do not rely on home remedies—use the nearby hospital locator on
-              the right or call local emergency services immediately.
+              Do not rely on home remedies for urgent symptoms — view the nearby
+              hospital route on the right or contact emergency services
+              immediately.
             </p>
           </div>
         </div>
       )}
 
-      {/* Two-Pane Layout: Chatbot Left, Remedies / Doctor Hospitals & Map Right */}
+      {/* Two-Pane Layout */}
       <div className="care-split-grid">
-        {/* LEFT PANE: CHATBOT (Conversation Only) */}
+        {/* LEFT PANE: CHATBOT */}
         <div className="assistant-shell">
           <div className="assistant-toolbar">
             <label className="context-toggle">
@@ -388,14 +400,14 @@ function Assistant() {
               />
               <span>
                 {predictionIdParam
-                  ? `Using screening #${predictionIdParam}`
-                  : "Include latest health vitals"}
+                  ? `#${predictionIdParam}`
+                  : t("careIncludeVitals")}
               </span>
             </label>
 
             <span className="assistant-safety-tag">
               <InfoCircleIcon size={14} />
-              <span>Chat only — not a diagnosis</span>
+              <span>{t("careChatOnlyTag")}</span>
             </span>
           </div>
 
@@ -405,21 +417,17 @@ function Assistant() {
                 <div className="state-icon pulse">
                   <ActivityPulseIcon size={26} />
                 </div>
-                <h3>Loading conversation...</h3>
+                <h3>Loading...</h3>
               </div>
             ) : messages.length === 0 ? (
               <div className="chat-empty-state">
                 <div className="state-icon">
                   <MessageBotIcon size={26} />
                 </div>
-                <h2>Tell me what problem you are facing</h2>
-                <p>
-                  Describe your symptoms in English, Hindi, or Hinglish. I will
-                  explain possible causes and ask whether you prefer a doctor or
-                  home remedies.
-                </p>
+                <h2>{t("careEmptyHeading")}</h2>
+                <p>{t("careEmptyDesc")}</p>
                 <div className="starter-chips">
-                  {STARTER_PROMPTS.map((promptText) => (
+                  {starterPrompts.map((promptText) => (
                     <button
                       key={promptText}
                       type="button"
@@ -476,7 +484,7 @@ function Assistant() {
                       <BrainSparkIcon size={17} />
                     </div>
                     <div className="chat-bubble typing">
-                      <span>Understanding your symptoms...</span>
+                      <span>{t("careSending")}</span>
                     </div>
                   </div>
                 )}
@@ -486,20 +494,16 @@ function Assistant() {
             )}
           </div>
 
-          {/* Permission / Next-Step Decision Strip */}
           {triageMeta?.ask_permission && triageMeta.severity === "non_critical" && (
             <div className="triage-permission-card fade-in">
               <div className="triage-permission-header">
-                <span className="eyebrow">NEXT STEP PERMISSION</span>
+                <span className="eyebrow">{t("carePermissionEyebrow")}</span>
                 {triageMeta.likely_issue && (
                   <p>
-                    Possible area: <strong>{triageMeta.likely_issue}</strong>{" "}
-                    <em>(non-critical screening — not a confirmed diagnosis)</em>
+                    <strong>{triageMeta.likely_issue}</strong>
                   </p>
                 )}
-                <small>
-                  Would you like to consult a Doctor or try safe Home Remedies?
-                </small>
+                <small>{t("carePermissionQuestion")}</small>
               </div>
 
               <div className="triage-choice-buttons">
@@ -511,7 +515,7 @@ function Assistant() {
                   onClick={handleChooseHomeRemedies}
                 >
                   <StethoscopeIcon size={17} />
-                  <span>Try Home Remedies</span>
+                  <span>{t("careBtnRemedies")}</span>
                 </button>
 
                 <button
@@ -522,7 +526,7 @@ function Assistant() {
                   onClick={handleChooseDoctor}
                 >
                   <HospitalBuildingIcon size={17} />
-                  <span>Consult Doctor &amp; Map</span>
+                  <span>{t("careBtnDoctor")}</span>
                 </button>
               </div>
             </div>
@@ -552,12 +556,12 @@ function Assistant() {
           <form className="chat-composer" onSubmit={handleSubmit}>
             <input
               type="text"
-              placeholder="Write your health problem or symptoms here..."
+              placeholder={t("careInputPlaceholder")}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               maxLength={2000}
               disabled={sending}
-              aria-label="Message AI Care Assistant"
+              aria-label={t("careInputPlaceholder")}
             />
             <button
               type="submit"
@@ -565,14 +569,13 @@ function Assistant() {
               disabled={!input.trim() || sending}
             >
               <SendIcon size={16} />
-              <span>{sending ? "Sending..." : "Send"}</span>
+              <span>{sending ? t("careSending") : t("careSend")}</span>
             </button>
           </form>
         </div>
 
-        {/* RIGHT PANE: DEDICATED CARE OUTCOME PANEL (Outside Chatbot) */}
+        {/* RIGHT PANE: DEDICATED CARE OUTCOME PANEL */}
         <aside className="care-outcome-panel">
-          {/* Panel Mode Switcher */}
           <div className="care-panel-tabs">
             <button
               type="button"
@@ -581,7 +584,7 @@ function Assistant() {
               }`}
               onClick={() => setRightMode("overview")}
             >
-              Care Guide
+              {t("careTabGuide")}
             </button>
             <button
               type="button"
@@ -591,7 +594,7 @@ function Assistant() {
               onClick={handleChooseHomeRemedies}
               disabled={triageMeta?.severity === "critical"}
             >
-              Home Remedies
+              {t("careTabRemedies")}
             </button>
             <button
               type="button"
@@ -600,7 +603,7 @@ function Assistant() {
               }`}
               onClick={handleChooseDoctor}
             >
-              Doctors &amp; Map
+              {t("careTabDoctors")}
             </button>
           </div>
 
@@ -611,11 +614,11 @@ function Assistant() {
                   <MapPinIcon size={20} />
                 </div>
                 <div className="care-loc-details">
-                  <span className="card-label">YOUR CURRENT LOCATION</span>
+                  <span className="card-label">{t("careYourLocation")}</span>
                   {userLocation ? (
                     <strong>{userLocation.label}</strong>
                   ) : (
-                    <strong>Location not set yet</strong>
+                    <strong>{t("careLocNotSet")}</strong>
                   )}
                 </div>
                 <button
@@ -623,33 +626,22 @@ function Assistant() {
                   className="secondary-btn small"
                   onClick={openLocationPrompt}
                 >
-                  {userLocation ? "Change" : "Set Location"}
+                  {userLocation ? t("careChange") : t("careSetLoc")}
                 </button>
               </div>
 
               <div className="care-steps-guide">
-                <h3>How Guided Care Works</h3>
+                <h3>{t("careHowWorks")}</h3>
                 <ol>
-                  <li>
-                    <strong>Describe your problem</strong> in the chatbot on the
-                    left.
-                  </li>
-                  <li>
-                    <strong>Review possible insights</strong> and whether the
-                    issue looks mild or urgent.
-                  </li>
-                  <li>
-                    <strong>Choose your path:</strong> get structured{" "}
-                    <em>Home Remedies</em> here (for mild symptoms) or browse{" "}
-                    <em>Nearby Hospitals &amp; Map Routes</em> using your
-                    current location.
-                  </li>
+                  <li>{t("careStep1")}</li>
+                  <li>{t("careStep2")}</li>
+                  <li>{t("careStep3")}</li>
                 </ol>
               </div>
 
               {triageMeta?.likely_issue && (
                 <div className="care-detected-box">
-                  <span>Latest Triage Summary</span>
+                  <span>{t("carePermissionEyebrow")}</span>
                   <strong>{triageMeta.likely_issue}</strong>
                   <div className="triage-choice-buttons">
                     {triageMeta.severity !== "critical" && (
@@ -658,7 +650,7 @@ function Assistant() {
                         className="secondary-btn small"
                         onClick={handleChooseHomeRemedies}
                       >
-                        View Home Remedies
+                        {t("careBtnRemedies")}
                       </button>
                     )}
                     <button
@@ -666,7 +658,7 @@ function Assistant() {
                       className="primary-btn"
                       onClick={handleChooseDoctor}
                     >
-                      Find Nearby Doctors
+                      {t("careBtnDoctor")}
                     </button>
                   </div>
                 </div>
@@ -681,8 +673,7 @@ function Assistant() {
                   <div className="state-icon pulse">
                     <ActivityPulseIcon size={26} />
                   </div>
-                  <h3>Preparing Home Remedy Guidance...</h3>
-                  <p>Building safe, non-prescription self-care instructions.</p>
+                  <h3>Loading...</h3>
                 </div>
               ) : remedyError ? (
                 <div className="care-panel-state">
@@ -692,27 +683,24 @@ function Assistant() {
                     className="primary-btn"
                     onClick={handleChooseDoctor}
                   >
-                    Find Nearby Hospitals Instead
+                    {t("careBtnDoctor")}
                   </button>
                 </div>
               ) : !remedyData ? (
                 <div className="care-panel-state">
-                  <p>
-                    Share your mild symptoms with the chatbot first, or click
-                    below to load general wellness guidance.
-                  </p>
+                  <p>{t("careEmptyDesc")}</p>
                   <button
                     type="button"
                     className="primary-btn"
                     onClick={handleChooseHomeRemedies}
                   >
-                    Generate Home Care Guide
+                    {t("careBtnRemedies")}
                   </button>
                 </div>
               ) : (
                 <div className="remedies-content">
                   <div className="remedy-header-box">
-                    <span className="eyebrow">HOME REMEDIES &amp; SELF-CARE</span>
+                    <span className="eyebrow">{t("careRemediesHeading")}</span>
                     <h2>{remedyData.condition_summary}</h2>
                   </div>
 
@@ -724,16 +712,14 @@ function Assistant() {
                           <h3>{item.title}</h3>
                         </div>
                         <p>{item.instructions}</p>
-                        {item.why_it_helps && (
-                          <small>Why it helps: {item.why_it_helps}</small>
-                        )}
+                        {item.why_it_helps && <small>{item.why_it_helps}</small>}
                       </article>
                     ))}
                   </div>
 
                   {remedyData.precautions?.length > 0 && (
                     <div className="remedy-list-box">
-                      <h4>Precautions (What to Avoid)</h4>
+                      <h4>{t("carePrecautions")}</h4>
                       <ul>
                         {remedyData.precautions.map((p) => (
                           <li key={p}>{p}</li>
@@ -744,7 +730,7 @@ function Assistant() {
 
                   {remedyData.when_to_see_doctor?.length > 0 && (
                     <div className="remedy-list-box warning">
-                      <h4>When to Visit a Doctor Immediately</h4>
+                      <h4>{t("careWhenDoctor")}</h4>
                       <ul>
                         {remedyData.when_to_see_doctor.map((w) => (
                           <li key={w}>{w}</li>
@@ -764,7 +750,7 @@ function Assistant() {
                     onClick={handleChooseDoctor}
                   >
                     <HospitalBuildingIcon size={16} />
-                    <span>Consult a Doctor &amp; Show Nearby Hospitals</span>
+                    <span>{t("careSwitchDoctorBtn")}</span>
                   </button>
                 </div>
               )}
@@ -778,18 +764,15 @@ function Assistant() {
                   <div className="state-icon">
                     <MapPinIcon size={26} />
                   </div>
-                  <h3>Current Location Required</h3>
-                  <p>
-                    Please share your current GPS location or city so we can
-                    find real hospitals near you and draw the route on the map.
-                  </p>
+                  <h3>{t("locTitle")}</h3>
+                  <p>{t("locDesc")}</p>
                   <button
                     type="button"
                     className="primary-btn"
                     onClick={openLocationPrompt}
                   >
                     <MapPinIcon size={16} />
-                    <span>Set My Current Location</span>
+                    <span>{t("careSetLoc")}</span>
                   </button>
                 </div>
               ) : loadingHospitals ? (
@@ -797,11 +780,8 @@ function Assistant() {
                   <div className="state-icon pulse">
                     <ActivityPulseIcon size={26} />
                   </div>
-                  <h3>Finding Nearby Hospitals...</h3>
-                  <p>
-                    Searching OpenStreetMap hospitals near{" "}
-                    <strong>{userLocation.label}</strong>
-                  </p>
+                  <h3>{t("hospSearching")}</h3>
+                  <p>{userLocation.label}</p>
                 </div>
               ) : hospitalError ? (
                 <div className="care-panel-state">
@@ -813,7 +793,7 @@ function Assistant() {
                       loadHospitalsForUser(triageMeta?.recommended_specialty)
                     }
                   >
-                    Retry Hospital Lookup
+                    Retry
                   </button>
                 </div>
               ) : !hospitalResult ? (
@@ -823,7 +803,7 @@ function Assistant() {
                     className="primary-btn"
                     onClick={handleChooseDoctor}
                   >
-                    Load Nearby Hospitals
+                    {t("hospFindBtn")}
                   </button>
                 </div>
               ) : (
@@ -831,11 +811,11 @@ function Assistant() {
                   <div className="care-hospitals-topbar">
                     <div>
                       <strong>
-                        {hospitalResult.total_found} hospitals near you
+                        {hospitalResult.total_found} {t("navHospitals")}
                       </strong>
                       <span>
                         {hospitalResult.specialty_focus
-                          ? `Focus: ${hospitalResult.specialty_focus}`
+                          ? `${hospitalResult.specialty_focus} • ${userLocation.label}`
                           : userLocation.label}
                       </span>
                     </div>
@@ -844,17 +824,16 @@ function Assistant() {
                       className="link-inline-btn"
                       onClick={openLocationPrompt}
                     >
-                      Change Location
+                      {t("careChange")}
                     </button>
                   </div>
 
-                  {/* Interactive Route Map */}
                   <div className="care-map-box">
-                    <HospitalMap
+                    <InAppRoutePanel
                       center={hospitalResult.query_center}
                       hospitals={hospitalResult.hospitals}
-                      selectedHospitalId={selectedHospitalId}
-                      onSelectHospital={(id) => {
+                      selectedHospital={selectedHospital}
+                      onSelectHospitalById={(id) => {
                         const found = hospitalResult.hospitals.find(
                           (h) => h.id === id
                         );
@@ -866,47 +845,13 @@ function Assistant() {
                           );
                         }
                       }}
-                      routeCoords={routeInfo?.coordinates || []}
+                      routeInfo={routeInfo}
+                      loadingRoute={loadingRoute}
+                      onRecalculateFromLiveGps={loadRouteForHospital}
+                      compact
                     />
-
-                    {selectedHospital && (
-                      <div className="route-summary-strip">
-                        <div>
-                          <strong>
-                            <CheckCircleIcon size={14} />{" "}
-                            {selectedHospital.name}
-                          </strong>
-                          <span>
-                            {loadingRoute
-                              ? "Calculating street route..."
-                              : routeInfo
-                              ? `${routeInfo.distance_km} km${
-                                  routeInfo.duration_minutes
-                                    ? ` • ~${Math.round(
-                                        routeInfo.duration_minutes
-                                      )} min drive`
-                                    : ""
-                                }`
-                              : `${selectedHospital.distance_km} km away`}
-                          </span>
-                        </div>
-                        <a
-                          href={
-                            routeInfo?.external_directions_url ||
-                            selectedHospital.directions_url
-                          }
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="hospital-action-link primary"
-                        >
-                          <CompassIcon size={13} />
-                          <span>Map Directions</span>
-                        </a>
-                      </div>
-                    )}
                   </div>
 
-                  {/* Selectable Hospital Cards */}
                   <div className="care-hospital-list">
                     {hospitalResult.hospitals.map((hospital, idx) => {
                       const isSelected = hospital.id === selectedHospitalId;
@@ -933,7 +878,7 @@ function Assistant() {
                                 <h3>{hospital.name}</h3>
                                 <span className="hospital-type-meta">
                                   {hospital.facility_type} &bull;{" "}
-                                  {hospital.distance_km} km
+                                  {hospital.distance_km} km {t("hospAway")}
                                 </span>
                               </div>
                             </div>
@@ -964,30 +909,19 @@ function Assistant() {
                                 <span>{hospital.phone}</span>
                               </a>
                             )}
-                            {hospital.website && (
-                              <a
-                                href={
-                                  hospital.website.startsWith("http")
-                                    ? hospital.website
-                                    : `https://${hospital.website}`
-                                }
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="hospital-action-link"
-                              >
-                                <ExternalLinkIcon size={12} />
-                                <span>Website</span>
-                              </a>
-                            )}
-                            <a
-                              href={hospital.directions_url}
-                              target="_blank"
-                              rel="noopener noreferrer"
+                            <button
+                              type="button"
                               className="hospital-action-link primary"
+                              onClick={() => {
+                                setSelectedHospitalId(hospital.id);
+                                loadRouteForHospital(
+                                  hospitalResult.query_center,
+                                  hospital
+                                );
+                              }}
                             >
-                              <CompassIcon size={12} />
-                              <span>View Route</span>
-                            </a>
+                              <span>{t("hospStartNav")}</span>
+                            </button>
                           </div>
                         </article>
                       );

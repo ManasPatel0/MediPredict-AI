@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import api, { extractApiError } from "../services/api";
 import { useAuth } from "../context/useAuth";
+import { useLanguage } from "../context/useLanguage";
 import { getPasswordStrength, validateEmail } from "../utils/healthMetrics";
 import {
   CheckCircleIcon,
@@ -13,6 +14,7 @@ import {
 function Signup() {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
+  const { t } = useLanguage();
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -26,7 +28,7 @@ function Signup() {
   const [loading, setLoading] = useState(false);
 
   if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to="/assistant" replace />;
   }
 
   const strength = getPasswordStrength(password);
@@ -75,7 +77,7 @@ function Signup() {
         password,
       });
 
-      setMessage("Account created successfully! Redirecting to sign in...");
+      setMessage("Account created successfully! Redirecting to login...");
       setTimeout(() => {
         navigate("/login", { replace: true });
       }, 1200);
@@ -95,18 +97,18 @@ function Signup() {
           <div className="auth-icon">
             <MedicalCrossIcon size={24} />
           </div>
-          <h1>Create Account</h1>
-          <p>Join MediPredict AI to track your predictive health insights</p>
+          <h1>{t("signupTitle")}</h1>
+          <p>{t("signupSub")}</p>
         </div>
 
         <form className="auth-form" onSubmit={handleSignup} noValidate>
           <div className="form-group">
-            <label htmlFor="fullName">Full Name</label>
+            <label htmlFor="fullName">{t("fullNameLabel")}</label>
             <input
               id="fullName"
               type="text"
               autoComplete="name"
-              placeholder="Dr. / Patient Full Name"
+              placeholder="Patient / Clinician Name"
               value={fullName}
               className={fieldErrors.fullName ? "input-invalid" : ""}
               onChange={(e) => {
@@ -122,7 +124,7 @@ function Signup() {
           </div>
 
           <div className="form-group">
-            <label htmlFor="signupEmail">Email Address</label>
+            <label htmlFor="signupEmail">{t("emailLabel")}</label>
             <input
               id="signupEmail"
               type="email"
@@ -143,13 +145,13 @@ function Signup() {
           </div>
 
           <div className="form-group">
-            <label htmlFor="signupPassword">Password</label>
+            <label htmlFor="signupPassword">{t("passwordLabel")}</label>
             <div className="password-input-wrap">
               <input
                 id="signupPassword"
                 type={showPassword ? "text" : "password"}
                 autoComplete="new-password"
-                placeholder="At least 8 characters"
+                placeholder="At least 8 characters (letter + number)"
                 value={password}
                 className={fieldErrors.password ? "input-invalid" : ""}
                 onChange={(e) => {
@@ -191,12 +193,12 @@ function Signup() {
           </div>
 
           <div className="form-group">
-            <label htmlFor="confirmPassword">Confirm Password</label>
+            <label htmlFor="confirmPassword">{t("confirmPasswordLabel")}</label>
             <input
               id="confirmPassword"
               type={showPassword ? "text" : "password"}
               autoComplete="new-password"
-              placeholder="Re-enter your password"
+              placeholder="••••••••"
               value={confirmPassword}
               className={fieldErrors.confirmPassword ? "input-invalid" : ""}
               onChange={(e) => {
@@ -232,17 +234,17 @@ function Signup() {
             {loading ? (
               <>
                 <span className="button-spinner" />
-                <span>Creating Account...</span>
+                <span>{t("creatingAccountBtn")}</span>
               </>
             ) : (
-              "Create Account"
+              t("createAccountBtn")
             )}
           </button>
         </form>
 
         <div className="auth-footer">
           <p>
-            Already have an account? <Link to="/login">Sign in here</Link>
+            {t("haveAccountText")} <Link to="/login">{t("signInHereLink")}</Link>
           </p>
         </div>
       </div>

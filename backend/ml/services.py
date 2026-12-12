@@ -54,12 +54,38 @@ def _extract_json_object(raw_text: str) -> Dict[str, Any]:
     raise AIServiceError("AI model returned an unreadable response format.")
 
 
-def get_ai_prediction(patient_data: dict) -> Dict[str, Any]:
+_LANGUAGE_DIRECTIVES = {
+    "en": "Respond strictly in clear, natural English.",
+    "hi": "Respond strictly in simple, natural Hindi using Devanagari script (हिंदी).",
+    "hinglish": "Respond in clear, friendly Hinglish (natural conversational Hindi written in Roman English letters).",
+}
+
+_LOCALIZED_DISCLAIMERS = {
+    "en": MEDICAL_DISCLAIMER,
+    "hi": "यह AI स्वास्थ्य स्क्रीनिंग केवल जानकारी और शिक्षा के उद्देश्य से है। यह कोई पक्का मेडिकल निदान नहीं है और न ही डॉक्टर की सलाह का विकल्प है।",
+    "hinglish": "Ye AI health screening sirf jaankari aur guidance ke liye hai. Ye confirmed medical diagnosis nahi hai aur doctor ke ilaaj ka substitute nahi hai.",
+}
+
+_LOCALIZED_EMERGENCY = {
+    "en": EMERGENCY_CARE_NOTICE,
+    "hi": "यदि आपको सीने में दर्द, सांस लेने में कठिनाई, अचानक कमजोरी, या गंभीर रक्तस्राव हो रहा है, तो तुरंत आपातकालीन चिकित्सा सहायता लें या नजदीकी अस्पताल जाएं।",
+    "hinglish": "Agar aapko chest pain, saans lene me dikkat, behoshi, ya severe bleeding ho rahi hai, to turant emergency medical help lein ya nazdeeki hospital jayein.",
+}
+
+
+def _language_instruction(language: str) -> str:
+    return _LANGUAGE_DIRECTIVES.get(language, _LANGUAGE_DIRECTIVES["en"])
+
+
+def get_ai_prediction(patient_data: dict, language: str = "en") -> Dict[str, Any]:
     """Call the configured Groq LLM endpoint to analyze health parameters."""
     client = get_ai_client()
+    lang_note = _language_instruction(language)
 
     prompt = (
         f"{MEDICAL_SYSTEM_PROMPT}\n\n"
+        f"Language Requirement: {lang_note} "
+        "(Keep JSON keys exact and keep 'risk_level' strictly one of 'Low', 'Moderate', 'Elevated'.)\n\n"
         f"Patient Data:\n{json.dumps(patient_data, indent=2)}\n\n"
         "Return ONLY valid JSON."
     )
@@ -119,7 +145,7 @@ def get_ai_prediction(patient_data: dict) -> Dict[str, Any]:
         "reason": reason,
         "recommendation": recommendation,
         "recommended_specialty": recommended_specialty,
-        "disclaimer": MEDICAL_DISCLAIMER,
+        "disclaimer": _LOCALIZED_DISCLAIMERS.get(language, MEDICAL_DISCLAIMER),
         "model_used": settings.GROQ_MODEL_NAME,
     }
 
@@ -133,13 +159,23 @@ def get_ai_chat_reply(
     user_message: str,
     conversation_history: Optional[List[Dict[str, str]]] = None,
     patient_context: Optional[Dict[str, Any]] = None,
+    language: str = "en",
 ) -> Dict[str, Any]:
     """Generate a medically responsible conversational triage response."""
     client = get_ai_client()
     emergency_flagged = _has_emergency_keywords(user_message)
+    lang_note = _language_instruction(language)
 
     messages: List[Dict[str, str]] = [
-        {"role": "system", "content": CHATBOT_SYSTEM_PROMPT},
+        {
+            "role": "system",
+            "content": (
+                f"{CHATBOT_SYSTEM_PROMPT}\n\n"
+                f"Active Language Preference: {lang_note} "
+                "(Write 'reply', 'likely_issue', and 'suggested_questions' in this language, "
+                "while keeping JSON keys and 'severity' values strictly in English.)"
+            ),
+        },
     ]
 
     if patient_context:
@@ -227,8 +263,8 @@ def get_ai_chat_reply(
         "severity": severity,
         "ask_permission": ask_permission,
         "recommended_specialty": recommended_specialty,
-        "disclaimer": MEDICAL_DISCLAIMER,
-        "emergency_notice": EMERGENCY_CARE_NOTICE,
+        "disclaimer": _LOCALIZED_DISCLAIMERS.get(language, MEDICAL_DISCLAIMER),
+        "emergency_notice": _LOCALIZED_EMERGENCY.get(language, EMERGENCY_CARE_NOTICE),
         "emergency_flagged": emergency_flagged,
         "suggested_questions": suggested_questions,
         "context_used": bool(patient_context),
@@ -239,6 +275,7 @@ def get_ai_chat_reply(
 def get_ai_home_remedies(
     issue_summary: str,
     patient_context: Optional[Dict[str, Any]] = None,
+    language: str = "en",
 ) -> Dict[str, Any]:
     """Generate structured non-pharmacological home remedies for non-critical symptoms."""
     if _has_emergency_keywords(issue_summary):
@@ -247,7 +284,11 @@ def get_ai_home_remedies(
         )
 
     client = get_ai_client()
-    user_prompt = f"Symptom / Issue to support safely at home:\n{issue_summary}"
+    lang_note = _language_instruction(language)
+    user_prompt = (
+        f"Language Requirement: {lang_note}\n"
+        f"Symptom / Issue to support safely at home:\n{issue_summary}"
+    )
     if patient_context:
         user_prompt += f"\n\nUser screening metrics:\n{json.dumps(patient_context, indent=2)}"
 
@@ -310,6 +351,6 @@ def get_ai_home_remedies(
         "remedies": remedies,
         "precautions": precautions,
         "when_to_see_doctor": when_to_see_doctor,
-        "disclaimer": MEDICAL_DISCLAIMER,
+        "disclaimer": _LOCALIZED_DISCLAIMERS.get(language, MEDICAL_DISCLAIMER),
         "model_used": settings.GROQ_MODEL_NAME,
     }

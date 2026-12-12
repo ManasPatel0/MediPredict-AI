@@ -11,6 +11,7 @@ from .hospital import (
     HospitalRouteResponse,
     HospitalSearchCenter,
     HospitalSearchResponse,
+    RouteStepItem,
 )
 from .prediction import PredictionCreate, PredictionResponse
 from .user import (
@@ -36,6 +37,7 @@ __all__ = [
     "RemedyItem",
     "RemedyResponse",
     "HospitalItem",
+    "RouteStepItem",
     "HospitalRouteResponse",
     "HospitalSearchCenter",
     "HospitalSearchResponse",

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLanguage } from "../context/useLanguage";
 import { useUserLocation } from "../context/useLocationContext";
 import {
   CloseIcon,
@@ -8,6 +9,7 @@ import {
 } from "./Icons";
 
 function LocationPromptModal() {
+  const { t } = useLanguage();
   const {
     promptOpen,
     locating,
@@ -58,13 +60,9 @@ function LocationPromptModal() {
           <MapPinIcon size={24} />
         </div>
 
-        <span className="eyebrow">PERSONALIZED CARE SETUP</span>
-        <h2 id="location-modal-title">Share Your Current Location</h2>
-        <p className="location-modal-desc">
-          Before talking with our Care Assistant, please set your current
-          location so we can suggest real nearby doctors, hospitals, and map
-          routes whenever you need medical care.
-        </p>
+        <span className="eyebrow">{t("locEyebrow")}</span>
+        <h2 id="location-modal-title">{t("locTitle")}</h2>
+        <p className="location-modal-desc">{t("locDesc")}</p>
 
         <button
           type="button"
@@ -73,19 +71,17 @@ function LocationPromptModal() {
           disabled={locating}
         >
           <CompassIcon size={17} />
-          <span>
-            {locating ? "Detecting Location..." : "Use My Current Location (GPS)"}
-          </span>
+          <span>{locating ? t("locDetecting") : t("locGpsBtn")}</span>
         </button>
 
         <div className="location-divider">
-          <span>or enter your city / area</span>
+          <span>{t("locOrCity")}</span>
         </div>
 
         <form className="location-manual-form" onSubmit={handleManualSubmit}>
           <input
             type="text"
-            placeholder="e.g. Ahmedabad, Mumbai, Boston..."
+            placeholder={t("locPlaceholder")}
             value={cityInput}
             onChange={(e) => setCityInput(e.target.value)}
             disabled={locating}
@@ -96,7 +92,7 @@ function LocationPromptModal() {
             className="secondary-btn"
             disabled={locating || !cityInput.trim()}
           >
-            Save
+            {t("locSave")}
           </button>
         </form>
 
@@ -109,14 +105,14 @@ function LocationPromptModal() {
         <div className="location-modal-footer">
           <span className="location-privacy-note">
             <ShieldCheckIcon size={14} />
-            <span>Used only for nearby OpenStreetMap hospital lookup.</span>
+            <span>{t("locPrivacy")}</span>
           </span>
           <button
             type="button"
             className="link-inline-btn"
             onClick={closeLocationPrompt}
           >
-            Skip for now
+            {t("locSkip")}
           </button>
         </div>
       </div>

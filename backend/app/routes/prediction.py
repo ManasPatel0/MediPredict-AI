@@ -30,7 +30,7 @@ def predict(
     }
 
     try:
-        ai_result = get_ai_prediction(patient_data)
+        ai_result = get_ai_prediction(patient_data, language=data.language)
     except AIServiceError as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,

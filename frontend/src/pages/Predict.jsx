@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import api, { extractApiError } from "../services/api";
+import { useLanguage } from "../context/useLanguage";
 import {
   classifyBloodPressure,
   classifyBmi,
@@ -21,13 +22,14 @@ import {
 } from "../components/Icons";
 
 function Predict() {
+  const { language, t } = useLanguage();
+
   const [age, setAge] = useState("");
   const [gender, setGender] = useState("Male");
   const [bmi, setBmi] = useState("");
   const [glucose, setGlucose] = useState("");
   const [bloodPressure, setBloodPressure] = useState("");
 
-  // Optional BMI helper state
   const [showBmiHelper, setShowBmiHelper] = useState(false);
   const [heightCm, setHeightCm] = useState("");
   const [weightKg, setWeightKg] = useState("");
@@ -86,6 +88,7 @@ function Predict() {
       bmi: Number(bmi),
       glucose: Number(glucose),
       blood_pressure: Number(bloodPressure),
+      language,
     };
 
     setResult(null);
@@ -111,16 +114,11 @@ function Predict() {
 
   return (
     <div className="predict-page">
-      {/* Header */}
       <section className="page-hero-card compact">
         <div className="page-hero-text">
-          <span className="eyebrow">AI HEALTH SCREENING</span>
-          <h1>AI Health Prediction</h1>
-          <p>
-            Enter your clinical health metrics below to receive an AI-generated
-            screening insight, plain-language explanation, and wellness
-            recommendations.
-          </p>
+          <span className="eyebrow">{t("predEyebrow")}</span>
+          <h1>{t("predTitle")}</h1>
+          <p>{t("predSub")}</p>
         </div>
 
         <div className="predict-header-icon">
@@ -133,8 +131,8 @@ function Predict() {
         <div className="predict-card">
           <div className="predict-card-header">
             <div>
-              <span className="card-label">PATIENT METRICS</span>
-              <h2>Health Information</h2>
+              <span className="card-label">{t("predPatientMetrics")}</span>
+              <h2>{t("predHealthInfo")}</h2>
             </div>
             <div className="card-icon">
               <StethoscopeIcon size={20} />
@@ -143,9 +141,8 @@ function Predict() {
 
           <form className="predict-form" onSubmit={handlePredict} noValidate>
             <div className="form-row-two">
-              {/* Age */}
               <div className="form-group">
-                <label htmlFor="age">Age (years)</label>
+                <label htmlFor="age">{t("predAge")}</label>
                 <input
                   id="age"
                   type="number"
@@ -164,13 +161,12 @@ function Predict() {
                 {fieldErrors.age ? (
                   <span className="field-error">{fieldErrors.age}</span>
                 ) : (
-                  <small>Valid range: 1 – 120 years</small>
+                  <small>1 – 120</small>
                 )}
               </div>
 
-              {/* Gender */}
               <div className="form-group">
-                <label htmlFor="gender">Gender</label>
+                <label htmlFor="gender">{t("predGender")}</label>
                 <select
                   id="gender"
                   value={gender}
@@ -180,14 +176,12 @@ function Predict() {
                   <option value="Female">Female</option>
                   <option value="Other">Other</option>
                 </select>
-                <small>Biological / self-reported option</small>
               </div>
             </div>
 
-            {/* BMI */}
             <div className="form-group">
               <div className="label-with-badge">
-                <label htmlFor="bmi">Body Mass Index (BMI)</label>
+                <label htmlFor="bmi">{t("predBmi")}</label>
                 <div className="label-actions">
                   {bmiPreview && bmiPreview.label !== "—" && (
                     <span className={`vital-chip ${bmiPreview.tone}`}>
@@ -199,7 +193,7 @@ function Predict() {
                     className="link-inline-btn"
                     onClick={() => setShowBmiHelper((prev) => !prev)}
                   >
-                    {showBmiHelper ? "Hide calculator" : "Calculate BMI"}
+                    {showBmiHelper ? "Hide" : "Calculate BMI"}
                   </button>
                 </div>
               </div>
@@ -247,14 +241,13 @@ function Predict() {
               {fieldErrors.bmi ? (
                 <span className="field-error">{fieldErrors.bmi}</span>
               ) : (
-                <small>Normal adult reference: 18.5 – 24.9 kg/m²</small>
+                <small>18.5 – 24.9 kg/m² (normal)</small>
               )}
             </div>
 
-            {/* Glucose */}
             <div className="form-group">
               <div className="label-with-badge">
-                <label htmlFor="glucose">Blood Glucose Level (mg/dL)</label>
+                <label htmlFor="glucose">{t("predGlucose")}</label>
                 {glucosePreview && glucosePreview.label !== "—" && (
                   <span className={`vital-chip ${glucosePreview.tone}`}>
                     {glucosePreview.label}
@@ -280,16 +273,13 @@ function Predict() {
               {fieldErrors.glucose ? (
                 <span className="field-error">{fieldErrors.glucose}</span>
               ) : (
-                <small>Normal fasting range: 70 – 99 mg/dL</small>
+                <small>70 – 99 mg/dL (fasting normal)</small>
               )}
             </div>
 
-            {/* Blood Pressure */}
             <div className="form-group">
               <div className="label-with-badge">
-                <label htmlFor="bloodPressure">
-                  Systolic Blood Pressure (mmHg)
-                </label>
+                <label htmlFor="bloodPressure">{t("predBp")}</label>
                 {bpPreview && bpPreview.label !== "—" && (
                   <span className={`vital-chip ${bpPreview.tone}`}>
                     {bpPreview.label}
@@ -315,7 +305,7 @@ function Predict() {
               {fieldErrors.bloodPressure ? (
                 <span className="field-error">{fieldErrors.bloodPressure}</span>
               ) : (
-                <small>Normal systolic reading: &lt; 120 mmHg</small>
+                <small>&lt; 120 mmHg (normal systolic)</small>
               )}
             </div>
 
@@ -333,7 +323,7 @@ function Predict() {
                 disabled={loading}
               >
                 <RefreshIcon size={15} />
-                <span>Reset</span>
+                <span>{t("predReset")}</span>
               </button>
 
               <button
@@ -344,12 +334,12 @@ function Predict() {
                 {loading ? (
                   <>
                     <span className="button-spinner" />
-                    <span>Analyzing Health Data...</span>
+                    <span>{t("predAnalyzing")}</span>
                   </>
                 ) : (
                   <>
                     <BrainSparkIcon size={18} />
-                    <span>Get AI Prediction</span>
+                    <span>{t("predSubmit")}</span>
                   </>
                 )}
               </button>
@@ -358,12 +348,7 @@ function Predict() {
 
           <div className="prediction-disclaimer">
             <InfoCircleIcon size={17} />
-            <p>
-              <strong>Medical Disclaimer:</strong> This AI screening is for
-              informational and educational purposes only. It is not a
-              confirmed medical diagnosis and should never replace care or
-              treatment advice from a qualified doctor.
-            </p>
+            <p>{t("homeNoticeBody")}</p>
           </div>
         </div>
 
@@ -374,35 +359,28 @@ function Predict() {
               <div className="result-empty-icon pulse">
                 <ActivityPulseIcon size={32} />
               </div>
-              <h2>Running AI Screening...</h2>
-              <p>
-                Evaluating your health parameters and generating a structured
-                clinical explanation.
-              </p>
+              <h2>{t("predAnalyzing")}</h2>
             </div>
           ) : !result ? (
             <div className="result-empty">
               <div className="result-empty-icon">
                 <ActivityPulseIcon size={32} />
               </div>
-              <h2>Prediction Result</h2>
-              <p>
-                Submit your vitals on the left to view your AI screening insight,
-                contributing factors, and personalized wellness guidance.
-              </p>
+              <h2>{t("predResultTitle")}</h2>
+              <p>{t("predSub")}</p>
 
               <div className="result-features">
                 <div>
                   <CheckCircleIcon size={16} />
-                  <span>Understandable AI risk analysis</span>
+                  <span>{t("homeCap2Title")}</span>
                 </div>
                 <div>
                   <CheckCircleIcon size={16} />
-                  <span>Personalized lifestyle recommendations</span>
+                  <span>{t("predRecTitle")}</span>
                 </div>
                 <div>
                   <CheckCircleIcon size={16} />
-                  <span>Automatic saving to your history</span>
+                  <span>{t("homeCap3Title")}</span>
                 </div>
               </div>
             </div>
@@ -410,8 +388,8 @@ function Predict() {
             <div className="result-content fade-in">
               <div className="result-title">
                 <div>
-                  <span className="card-label">AI SCREENING OUTPUT</span>
-                  <h2>Assessment Summary</h2>
+                  <span className="card-label">{t("predEyebrow")}</span>
+                  <h2>{t("predResultTitle")}</h2>
                 </div>
                 <div className="result-check" title="Saved">
                   <CheckCircleIcon size={22} />
@@ -420,7 +398,7 @@ function Predict() {
 
               <div className="prediction-result-box">
                 <div className="prediction-result-top">
-                  <span>Potential Screening Indicator</span>
+                  <span>Screening Indicator</span>
                   {result.risk_level && (
                     <span
                       className={`vital-chip ${
@@ -438,7 +416,7 @@ function Predict() {
                 <h3>{result.predicted_disease || "No Specific Condition Flagged"}</h3>
                 {result.recommended_specialty && (
                   <small className="specialty-tag">
-                    Suggested Department: {result.recommended_specialty}
+                    Department: {result.recommended_specialty}
                   </small>
                 )}
               </div>
@@ -462,8 +440,8 @@ function Predict() {
                 <div className="confidence-note">
                   <InfoCircleIcon size={15} />
                   <span>
-                    Qualitative AI screening output — numerical confidence score
-                    is omitted when not backed by a calibrated statistical model.
+                    Qualitative AI screening output — calibrated probability is
+                    not fabricated.
                   </span>
                 </div>
               )}
@@ -482,11 +460,8 @@ function Predict() {
                   <ActivityPulseIcon size={18} />
                 </div>
                 <div>
-                  <h4>Why This Insight Was Generated</h4>
-                  <p>
-                    {result.reason ||
-                      "The AI system evaluated your submitted age, BMI, blood glucose, and blood pressure together."}
-                  </p>
+                  <h4>{t("predWhyTitle")}</h4>
+                  <p>{result.reason}</p>
                 </div>
               </div>
 
@@ -495,29 +470,23 @@ function Predict() {
                   <StethoscopeIcon size={18} />
                 </div>
                 <div>
-                  <h4>Personalized Health Recommendations</h4>
-                  <p>
-                    {result.recommendation ||
-                      "Discuss these measurements with a licensed healthcare professional for individualized clinical guidance."}
-                  </p>
+                  <h4>{t("predRecTitle")}</h4>
+                  <p>{result.recommendation}</p>
                 </div>
               </div>
 
               <div className="prediction-disclaimer inline">
                 <InfoCircleIcon size={16} />
-                <p>
-                  {result.disclaimer ||
-                    "Not a confirmed diagnosis. Always consult a qualified physician before making medical or treatment decisions."}
-                </p>
+                <p>{result.disclaimer || t("homeNoticeBody")}</p>
               </div>
 
               <div className="result-footer-actions">
                 <div className="prediction-saved">
                   <CheckCircleIcon size={15} />
-                  <span>Saved to history (Record #{result.prediction_id})</span>
+                  <span>#{result.prediction_id}</span>
                 </div>
                 <Link to="/history" className="text-link">
-                  <span>View History</span>
+                  <span>{t("navHistory")}</span>
                   <ArrowRightIcon size={15} />
                 </Link>
               </div>
@@ -528,7 +497,7 @@ function Predict() {
                   className="secondary-btn small"
                 >
                   <MessageBotIcon size={15} />
-                  <span>Discuss with AI Assistant</span>
+                  <span>{t("predDiscussBtn")}</span>
                 </Link>
                 <Link
                   to={`/hospitals${
@@ -541,7 +510,7 @@ function Predict() {
                   className="secondary-btn small"
                 >
                   <HospitalBuildingIcon size={15} />
-                  <span>Find Nearby Hospitals</span>
+                  <span>{t("predHospitalsBtn")}</span>
                 </Link>
               </div>
             </div>

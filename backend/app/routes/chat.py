@@ -93,6 +93,7 @@ def send_chat_message(
             user_message=payload.message,
             conversation_history=history,
             patient_context=patient_context,
+            language=payload.language,
         )
     except AIServiceError as exc:
         raise HTTPException(
@@ -168,6 +169,7 @@ def generate_home_remedies(
         return get_ai_home_remedies(
             issue_summary=payload.issue_summary,
             patient_context=patient_context,
+            language=payload.language,
         )
     except ValueError as exc:
         raise HTTPException(

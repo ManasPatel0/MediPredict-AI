@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
+import { useLanguage } from "../context/useLanguage";
+import LanguageSwitcher from "../components/LanguageSwitcher";
 import {
   ActivityPulseIcon,
   ArrowRightIcon,
@@ -15,6 +17,7 @@ import {
 
 function Home() {
   const { isAuthenticated } = useAuth();
+  const { t } = useLanguage();
 
   return (
     <div className="home-page">
@@ -22,42 +25,40 @@ function Home() {
       <section className="hero-section">
         <div className="hero-grid">
           <div className="hero-content">
-            <span className="hero-pill">
-              <SparklesIcon size={15} />
-              <span>AI-Assisted Clinical Wellness Screening</span>
-            </span>
+            <div className="hero-top-controls">
+              <span className="hero-pill">
+                <SparklesIcon size={15} />
+                <span>{t("homeBadge")}</span>
+              </span>
+              <LanguageSwitcher variant="hero" />
+            </div>
 
             <h1>
-              Intelligent Health Insights,{" "}
-              <span className="text-gradient">Built for Clarity</span>
+              {t("homeTitleStart")}{" "}
+              <span className="text-gradient">{t("homeTitleAccent")}</span>
             </h1>
 
-            <p className="hero-subtitle">
-              MediPredict AI analyzes key health indicators — age, BMI, blood
-              glucose, and systolic blood pressure — to deliver understandable
-              AI screening explanations, personalized lifestyle guidance, and
-              secure prediction tracking.
-            </p>
+            <p className="hero-subtitle">{t("homeSubtitle")}</p>
 
             <div className="hero-buttons">
               {isAuthenticated ? (
                 <>
-                  <Link to="/predict" className="primary-btn">
-                    <span>New Health Prediction</span>
+                  <Link to="/assistant" className="primary-btn">
+                    <span>{t("homeCareBtn")}</span>
                     <ArrowRightIcon size={17} />
                   </Link>
                   <Link to="/dashboard" className="secondary-btn">
-                    Open Dashboard
+                    {t("homeDashboardBtn")}
                   </Link>
                 </>
               ) : (
                 <>
                   <Link to="/signup" className="primary-btn">
-                    <span>Get Started Free</span>
+                    <span>{t("homeStartBtn")}</span>
                     <ArrowRightIcon size={17} />
                   </Link>
                   <Link to="/login" className="secondary-btn">
-                    Sign In to Account
+                    {t("homeSignInBtn")}
                   </Link>
                 </>
               )}
@@ -66,15 +67,15 @@ function Home() {
             <div className="hero-trust-row">
               <div className="trust-item">
                 <ShieldCheckIcon size={16} />
-                <span>JWT &amp; Argon2 Protected</span>
+                <span>{t("homeTrust1")}</span>
               </div>
               <div className="trust-item">
                 <ActivityPulseIcon size={16} />
-                <span>5 Core Clinical Metrics</span>
+                <span>{t("homeTrust2")}</span>
               </div>
               <div className="trust-item">
                 <StethoscopeIcon size={16} />
-                <span>Doctor-First Disclaimers</span>
+                <span>{t("homeTrust3")}</span>
               </div>
             </div>
           </div>
@@ -84,12 +85,12 @@ function Home() {
             <div className="preview-card">
               <div className="preview-card-top">
                 <div>
-                  <span className="eyebrow">SAMPLE WORKFLOW PREVIEW</span>
-                  <h3>Patient Vitals Assessment</h3>
+                  <span className="eyebrow">{t("homePreviewEyebrow")}</span>
+                  <h3>{t("homePreviewTitle")}</h3>
                 </div>
                 <span className="preview-badge">
                   <ActivityPulseIcon size={15} />
-                  <span>AI Ready</span>
+                  <span>{t("homePreviewReady")}</span>
                 </span>
               </div>
 
@@ -119,11 +120,8 @@ function Home() {
                 <div className="preview-output-row">
                   <BrainSparkIcon size={18} />
                   <div>
-                    <strong>Understandable AI Screening</strong>
-                    <p>
-                      Clear plain-language reasoning, preventive wellness tips,
-                      and automatic history persistence.
-                    </p>
+                    <strong>{t("homePreviewOutputTitle")}</strong>
+                    <p>{t("homePreviewOutputDesc")}</p>
                   </div>
                 </div>
               </div>
@@ -136,39 +134,28 @@ function Home() {
       <section className="workflow-section">
         <div className="section-container">
           <div className="section-header">
-            <span className="eyebrow">HOW IT WORKS</span>
-            <h2>Three Steps to Informed Health Tracking</h2>
-            <p>
-              Designed for clarity, speed, and responsible healthcare awareness.
-            </p>
+            <span className="eyebrow">{t("homeHowEyebrow")}</span>
+            <h2>{t("homeHowTitle")}</h2>
+            <p>{t("homeHowSub")}</p>
           </div>
 
           <div className="workflow-grid">
             <article className="workflow-card">
               <span className="step-num">01</span>
-              <h3>Enter Core Vitals</h3>
-              <p>
-                Input validated biometrics including age, gender, BMI, blood
-                glucose, and systolic blood pressure.
-              </p>
+              <h3>{t("homeStep1Title")}</h3>
+              <p>{t("homeStep1Desc")}</p>
             </article>
 
             <article className="workflow-card">
               <span className="step-num">02</span>
-              <h3>Review AI Analysis</h3>
-              <p>
-                Receive an understandable risk screening summary with key
-                contributing factors and practical wellness guidance.
-              </p>
+              <h3>{t("homeStep2Title")}</h3>
+              <p>{t("homeStep2Desc")}</p>
             </article>
 
             <article className="workflow-card">
               <span className="step-num">03</span>
-              <h3>Track Over Time</h3>
-              <p>
-                Every assessment is saved securely to your personal account so
-                you can monitor trends and share context with your clinician.
-              </p>
+              <h3>{t("homeStep3Title")}</h3>
+              <p>{t("homeStep3Desc")}</p>
             </article>
           </div>
         </div>
@@ -178,12 +165,9 @@ function Home() {
       <section className="features-section">
         <div className="section-container">
           <div className="section-header">
-            <span className="eyebrow">PLATFORM CAPABILITIES</span>
-            <h2>Why Choose MediPredict AI?</h2>
-            <p>
-              Built on modern web security, transparent AI guidance, and
-              human-centered clinical UX.
-            </p>
+            <span className="eyebrow">{t("homeCapEyebrow")}</span>
+            <h2>{t("homeCapTitle")}</h2>
+            <p>{t("homeCapSub")}</p>
           </div>
 
           <div className="feature-container">
@@ -191,66 +175,48 @@ function Home() {
               <div className="feature-icon-box">
                 <BrainSparkIcon size={22} />
               </div>
-              <h3>AI Health Screening</h3>
-              <p>
-                Evaluates vital health indicators using generative medical AI to
-                highlight potential wellness risks quickly.
-              </p>
+              <h3>{t("homeCap1Title")}</h3>
+              <p>{t("homeCap1Desc")}</p>
             </article>
 
             <article className="feature-card">
               <div className="feature-icon-box">
                 <StethoscopeIcon size={22} />
               </div>
-              <h3>Clear Explanations</h3>
-              <p>
-                Every insight includes plain-language reasoning and preventive
-                lifestyle steps without overwhelming medical jargon.
-              </p>
+              <h3>{t("homeCap2Title")}</h3>
+              <p>{t("homeCap2Desc")}</p>
             </article>
 
             <article className="feature-card">
               <div className="feature-icon-box">
                 <ChartHistoryIcon size={22} />
               </div>
-              <h3>Prediction History</h3>
-              <p>
-                Review past assessments, filter records, and inspect how your
-                BMI, glucose, and blood pressure evolve over time.
-              </p>
+              <h3>{t("homeCap3Title")}</h3>
+              <p>{t("homeCap3Desc")}</p>
             </article>
 
             <article className="feature-card">
               <div className="feature-icon-box">
                 <MessageBotIcon size={22} />
               </div>
-              <h3>AI Healthcare Assistant</h3>
-              <p>
-                Ask plain-language questions about lab metrics, lifestyle
-                prevention, and how to prepare for a doctor appointment.
-              </p>
+              <h3>{t("homeCap4Title")}</h3>
+              <p>{t("homeCap4Desc")}</p>
             </article>
 
             <article className="feature-card">
               <div className="feature-icon-box">
                 <HospitalBuildingIcon size={22} />
               </div>
-              <h3>Hospital Recommendations</h3>
-              <p>
-                Locate real nearby hospitals and clinics powered by live
-                OpenStreetMap directory and interactive map navigation.
-              </p>
+              <h3>{t("homeCap5Title")}</h3>
+              <p>{t("homeCap5Desc")}</p>
             </article>
 
             <article className="feature-card">
               <div className="feature-icon-box">
                 <ShieldCheckIcon size={22} />
               </div>
-              <h3>Protected Health Account</h3>
-              <p>
-                Your profile and screening records are guarded by Argon2 password
-                hashing and authenticated JWT access controls.
-              </p>
+              <h3>{t("homeCap6Title")}</h3>
+              <p>{t("homeCap6Desc")}</p>
             </article>
           </div>
         </div>
@@ -264,13 +230,8 @@ function Home() {
               <InfoCircleIcon size={22} />
             </div>
             <div>
-              <h3>Important Medical Notice</h3>
-              <p>
-                MediPredict AI is an informational predictive analytics tool.
-                Generated screening results are not confirmed medical diagnoses
-                and must never replace evaluation, diagnosis, or treatment from a
-                qualified physician.
-              </p>
+              <h3>{t("homeNoticeTitle")}</h3>
+              <p>{t("homeNoticeBody")}</p>
             </div>
           </div>
         </div>

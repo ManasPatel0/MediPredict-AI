@@ -1,9 +1,11 @@
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
+import { useLanguage } from "../context/useLanguage";
 import { MedicalCrossIcon, ShieldCheckIcon } from "./Icons";
 
 function Footer() {
   const { isAuthenticated } = useAuth();
+  const { t } = useLanguage();
 
   return (
     <footer className="site-footer">
@@ -15,43 +17,40 @@ function Footer() {
             </span>
             <span>MediPredict AI</span>
           </Link>
-          <p className="footer-tagline">
-            AI-assisted healthcare predictive analytics for wellness insights,
-            metric tracking, and clinical decision awareness.
-          </p>
+          <p className="footer-tagline">{t("footerTagline")}</p>
         </div>
 
         <div className="footer-links-col">
-          <h4>Platform</h4>
+          <h4>{t("footerPlatform")}</h4>
           <ul>
             <li>
-              <Link to="/">Home</Link>
+              <Link to="/">{t("navHome")}</Link>
             </li>
             {isAuthenticated ? (
               <>
                 <li>
-                  <Link to="/dashboard">Dashboard</Link>
+                  <Link to="/assistant">{t("navCareAssistant")}</Link>
                 </li>
                 <li>
-                  <Link to="/predict">AI Health Prediction</Link>
+                  <Link to="/dashboard">{t("navDashboard")}</Link>
                 </li>
                 <li>
-                  <Link to="/history">Prediction History</Link>
+                  <Link to="/predict">{t("navPredict")}</Link>
                 </li>
                 <li>
-                  <Link to="/assistant">AI Healthcare Assistant</Link>
+                  <Link to="/history">{t("navHistory")}</Link>
                 </li>
                 <li>
-                  <Link to="/hospitals">Hospital Locator</Link>
+                  <Link to="/hospitals">{t("navHospitals")}</Link>
                 </li>
               </>
             ) : (
               <>
                 <li>
-                  <Link to="/login">Sign In</Link>
+                  <Link to="/login">{t("navLogin")}</Link>
                 </li>
                 <li>
-                  <Link to="/signup">Create Account</Link>
+                  <Link to="/signup">{t("navGetStarted")}</Link>
                 </li>
               </>
             )}
@@ -61,20 +60,15 @@ function Footer() {
         <div className="footer-disclaimer-col">
           <div className="footer-disclaimer-badge">
             <ShieldCheckIcon size={16} />
-            <span>Medical Disclaimer</span>
+            <span>{t("footerDisclaimerTitle")}</span>
           </div>
-          <p>
-            MediPredict AI provides informational risk screening insights and is
-            not a confirmed medical diagnosis or substitute for care from a
-            licensed healthcare professional. In emergencies, contact local
-            emergency services immediately.
-          </p>
+          <p>{t("footerDisclaimerBody")}</p>
         </div>
       </div>
 
       <div className="footer-bottom">
         <span>© {new Date().getFullYear()} MediPredict AI</span>
-        <span>Secure Healthcare Predictive Analytics Platform</span>
+        <span>Healthcare Predictive Analytics &amp; Care Guidance</span>
       </div>
     </footer>
   );

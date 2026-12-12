@@ -141,6 +141,18 @@ def test_hospital_geocode_and_route_endpoints(client, auth_headers):
             "distance_km": 8.9,
             "duration_minutes": 10.5,
             "route_source": "OpenStreetMap OSRM",
+            "steps": [
+                {
+                    "instruction": "Start heading west onto Main Road",
+                    "street_name": "Main Road",
+                    "distance_m": 450.0,
+                    "duration_s": 40.0,
+                    "lat": 23.0215,
+                    "lon": 72.58,
+                    "maneuver_type": "depart",
+                    "modifier": "west",
+                }
+            ],
             "external_directions_url": "https://www.openstreetmap.org/directions",
         },
     ):
@@ -151,6 +163,7 @@ def test_hospital_geocode_and_route_endpoints(client, auth_headers):
         assert route.status_code == 200
         assert route.json()["distance_km"] == 8.9
         assert len(route.json()["coordinates"]) == 2
+        assert len(route.json()["steps"]) == 1
 
 
 def test_hospitals_validation_and_error_handling(client, auth_headers):

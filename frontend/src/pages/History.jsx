@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import api, { extractApiError } from "../services/api";
+import { useLanguage } from "../context/useLanguage";
 import {
   classifyBloodPressure,
   classifyBmi,
@@ -17,6 +18,8 @@ import {
 } from "../components/Icons";
 
 function History() {
+  const { t } = useLanguage();
+
   const [predictions, setPredictions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -97,8 +100,7 @@ function History() {
           <div className="state-icon pulse">
             <ChartHistoryIcon size={28} />
           </div>
-          <h2>Loading Prediction History...</h2>
-          <p>Retrieving your saved health screening records securely.</p>
+          <h2>Loading...</h2>
         </div>
       </div>
     );
@@ -109,7 +111,7 @@ function History() {
       <div className="page-shell">
         <div className="state-card error">
           <div className="state-icon error">!</div>
-          <h2>Unable to Load History</h2>
+          <h2>{t("histTitle")}</h2>
           <p>{error}</p>
           <div className="state-actions">
             <button type="button" className="primary-btn" onClick={fetchHistory}>
@@ -124,31 +126,26 @@ function History() {
 
   return (
     <div className="history-page">
-      {/* Header */}
       <section className="page-hero-card compact">
         <div className="page-hero-text">
-          <span className="eyebrow">HEALTH RECORD LOG</span>
-          <h1>Prediction History</h1>
-          <p>
-            Track your previous AI health screening assessments, submitted
-            vitals, and health metric trends over time.
-          </p>
+          <span className="eyebrow">{t("histEyebrow")}</span>
+          <h1>{t("histTitle")}</h1>
+          <p>{t("histSub")}</p>
         </div>
 
         <Link to="/predict" className="primary-btn">
           <BrainSparkIcon size={17} />
-          <span>New Prediction</span>
+          <span>{t("dashNewPred")}</span>
         </Link>
       </section>
 
-      {/* Summary Cards */}
       <section className="history-summary">
         <article className="history-summary-card">
           <div className="summary-icon">
             <ChartHistoryIcon size={20} />
           </div>
           <div>
-            <span>Total Predictions</span>
+            <span>{t("dashTotalScreenings")}</span>
             <strong>{predictions.length}</strong>
           </div>
         </article>
@@ -162,7 +159,7 @@ function History() {
             <strong>
               {averages
                 ? `BMI ${averages.bmi} • Glu ${averages.glucose}`
-                : "No records yet"}
+                : "—"}
             </strong>
           </div>
         </article>
@@ -172,34 +169,30 @@ function History() {
             <ShieldCheckIcon size={20} />
           </div>
           <div>
-            <span>Data Protection</span>
-            <strong>User-Scoped JWT</strong>
+            <span>{t("dashAccountSecurity")}</span>
+            <strong>JWT Protected</strong>
           </div>
         </article>
       </section>
 
-      {/* Empty State */}
       {predictions.length === 0 ? (
         <div className="history-empty">
           <div className="history-empty-icon">
             <ChartHistoryIcon size={30} />
           </div>
-          <h2>No Predictions Yet</h2>
-          <p>
-            You haven&apos;t completed any health screenings yet. Run your first
-            AI health prediction to start tracking your health records here.
-          </p>
+          <h2>{t("histEmptyTitle")}</h2>
+          <p>{t("histEmptyDesc")}</p>
           <Link to="/predict" className="primary-btn">
             <BrainSparkIcon size={17} />
-            <span>Run First Prediction</span>
+            <span>{t("dashNewPred")}</span>
           </Link>
         </div>
       ) : (
         <section className="history-list">
           <div className="history-list-header">
             <div>
-              <span className="card-label">YOUR RECORDS</span>
-              <h2>Previous Screenings</h2>
+              <span className="card-label">{t("histEyebrow")}</span>
+              <h2>{t("dashLatestTitle")}</h2>
             </div>
 
             <div className="history-controls">
@@ -225,7 +218,7 @@ function History() {
               </select>
 
               <span className="prediction-count">
-                {filteredPredictions.length} of {predictions.length}
+                {filteredPredictions.length} / {predictions.length}
               </span>
             </div>
           </div>
@@ -233,7 +226,6 @@ function History() {
           {filteredPredictions.length === 0 ? (
             <div className="empty-inline">
               <h3>No matching records</h3>
-              <p>Try clearing your search filter to see all predictions.</p>
               <button
                 type="button"
                 className="secondary-btn"
@@ -305,7 +297,7 @@ function History() {
                       <div className="health-metric">
                         <span>Age</span>
                         <strong>{prediction.age}</strong>
-                        <small>years</small>
+                        <small>yrs</small>
                       </div>
 
                       <div className="health-metric">
@@ -362,12 +354,13 @@ function History() {
                       <div className="history-notes">
                         {prediction.reason && (
                           <p>
-                            <strong>Analysis:</strong> {prediction.reason}
+                            <strong>{t("predWhyTitle")}:</strong>{" "}
+                            {prediction.reason}
                           </p>
                         )}
                         {prediction.recommendation && (
                           <p>
-                            <strong>Guidance:</strong>{" "}
+                            <strong>{t("predRecTitle")}:</strong>{" "}
                             {prediction.recommendation}
                           </p>
                         )}
@@ -375,16 +368,16 @@ function History() {
                     )}
 
                     <div className="history-card-footer">
-                      <span>Saved securely to your account</span>
+                      <span>Saved securely</span>
                       <div className="history-footer-actions">
-                        <span>Record #{prediction.id}</span>
+                        <span>#{prediction.id}</span>
                         <button
                           type="button"
                           className="delete-record-btn"
                           onClick={() => handleDelete(prediction.id)}
                           disabled={deletingId === prediction.id}
                         >
-                          {deletingId === prediction.id ? "Deleting..." : "Delete"}
+                          {deletingId === prediction.id ? "..." : "Delete"}
                         </button>
                       </div>
                     </div>

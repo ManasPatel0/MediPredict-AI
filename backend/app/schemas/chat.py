@@ -8,6 +8,7 @@ class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=2000)
     prediction_id: Optional[int] = Field(default=None, ge=1)
     include_latest_context: bool = True
+    language: Literal["en", "hi", "hinglish"] = "en"
 
     @field_validator("message")
     @classmethod
@@ -49,6 +50,7 @@ class ChatReplyResponse(BaseModel):
 class RemedyRequest(BaseModel):
     issue_summary: str = Field(..., min_length=2, max_length=1000)
     include_latest_context: bool = True
+    language: Literal["en", "hi", "hinglish"] = "en"
 
     @field_validator("issue_summary")
     @classmethod

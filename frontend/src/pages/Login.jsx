@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import api, { extractApiError } from "../services/api";
 import { useAuth } from "../context/useAuth";
+import { useLanguage } from "../context/useLanguage";
 import { useUserLocation } from "../context/useLocationContext";
 import { validateEmail } from "../utils/healthMetrics";
 import {
@@ -16,6 +17,7 @@ function Login() {
   const location = useLocation();
   const { isAuthenticated, loginWithToken, sessionMessage, clearSessionMessage } =
     useAuth();
+  const { t } = useLanguage();
   const { userLocation, openLocationPrompt } = useUserLocation();
 
   const [email, setEmail] = useState("");
@@ -84,8 +86,8 @@ function Login() {
           <div className="auth-icon">
             <MedicalCrossIcon size={24} />
           </div>
-          <h1>Welcome Back</h1>
-          <p>Sign in to access your MediPredict AI health workspace</p>
+          <h1>{t("loginTitle")}</h1>
+          <p>{t("loginSub")}</p>
         </div>
 
         {sessionMessage && !error && (
@@ -97,7 +99,7 @@ function Login() {
 
         <form className="auth-form" onSubmit={handleLogin} noValidate>
           <div className="form-group">
-            <label htmlFor="email">Email Address</label>
+            <label htmlFor="email">{t("emailLabel")}</label>
             <input
               id="email"
               type="email"
@@ -118,13 +120,13 @@ function Login() {
           </div>
 
           <div className="form-group">
-            <label htmlFor="password">Password</label>
+            <label htmlFor="password">{t("passwordLabel")}</label>
             <div className="password-input-wrap">
               <input
                 id="password"
                 type={showPassword ? "text" : "password"}
                 autoComplete="current-password"
-                placeholder="Enter your password"
+                placeholder="••••••••"
                 value={password}
                 className={fieldErrors.password ? "input-invalid" : ""}
                 onChange={(e) => {
@@ -162,18 +164,18 @@ function Login() {
             {loading ? (
               <>
                 <span className="button-spinner" />
-                <span>Signing in...</span>
+                <span>{t("signingInBtn")}</span>
               </>
             ) : (
-              "Sign In"
+              t("signInBtn")
             )}
           </button>
         </form>
 
         <div className="auth-footer">
           <p>
-            Don&apos;t have an account?{" "}
-            <Link to="/signup">Create a free account</Link>
+            {t("noAccountText")}{" "}
+            <Link to="/signup">{t("createFreeAccountLink")}</Link>
           </p>
         </div>
       </div>

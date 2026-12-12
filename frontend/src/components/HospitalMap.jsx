@@ -5,8 +5,15 @@ import "leaflet/dist/leaflet.css";
 function createPinIcon(variant, label = "") {
   const isCenter = variant === "center";
   const isSelected = variant === "selected";
-  const bg = isCenter ? "#0284c7" : isSelected ? "#dc2626" : "#0f766e";
-  const size = isSelected ? 34 : 28;
+  const isStep = variant === "step";
+  const bg = isCenter
+    ? "#0284c7"
+    : isSelected
+    ? "#dc2626"
+    : isStep
+    ? "#d97706"
+    : "#0f766e";
+  const size = isSelected ? 34 : isStep ? 24 : 28;
 
   return L.divIcon({
     className: "custom-osm-pin",
@@ -21,7 +28,7 @@ function createPinIcon(variant, label = "") {
       display:flex;
       align-items:center;
       justify-content:center;
-      font-size:12px;
+      font-size:11px;
       font-weight:700;
       font-family:Inter,sans-serif;
     ">${label}</div>`,
@@ -41,15 +48,20 @@ function escapeHtml(text) {
 
 function HospitalMap({
   center,
+  livePosition = null,
   hospitals,
   selectedHospitalId,
   onSelectHospital,
   routeCoords = [],
+  activeStep = null,
+  focusTrigger = 0,
+  youAreHereLabel = "Your Position",
 }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const layerGroupRef = useRef(null);
   const routeLayerRef = useRef(null);
+  const stepLayerRef = useRef(null);
   const markerMapRef = useRef(new Map());
 
   useEffect(() => {
@@ -68,16 +80,19 @@ function HospitalMap({
 
     const group = L.layerGroup().addTo(map);
     const routeGroup = L.layerGroup().addTo(map);
+    const stepGroup = L.layerGroup().addTo(map);
 
     mapRef.current = map;
     layerGroupRef.current = group;
     routeLayerRef.current = routeGroup;
+    stepLayerRef.current = stepGroup;
 
     return () => {
       map.remove();
       mapRef.current = null;
       layerGroupRef.current = null;
       routeLayerRef.current = null;
+      stepLayerRef.current = null;
     };
   }, []);
 
@@ -90,14 +105,17 @@ function HospitalMap({
     markerMapRef.current.clear();
 
     const bounds = [];
+    const activeOrigin = livePosition || center;
 
-    const centerMarker = L.marker([center.lat, center.lon], {
-      icon: createPinIcon("center", "•"),
+    const centerMarker = L.marker([activeOrigin.lat, activeOrigin.lon], {
+      icon: createPinIcon("center", "YOU"),
     }).bindPopup(
-      `<strong>Your Location</strong><br/>${escapeHtml(center.display_name)}`
+      `<strong>${escapeHtml(youAreHereLabel)}</strong><br/>${escapeHtml(
+        livePosition ? "Live GPS Position" : center.display_name
+      )}`
     );
     centerMarker.addTo(group);
-    bounds.push([center.lat, center.lon]);
+    bounds.push([activeOrigin.lat, activeOrigin.lon]);
 
     hospitals.forEach((hospital, index) => {
       const isSelected = hospital.id === selectedHospitalId;
@@ -118,13 +136,6 @@ function HospitalMap({
             ${escapeHtml(hospital.facility_type)} &bull; ${hospital.distance_km} km
           </div>
           ${addressHtml}
-          <div style="margin-top:6px;">
-            <a href="${escapeHtml(
-              hospital.directions_url
-            )}" target="_blank" rel="noopener noreferrer" style="color:#0f766e;font-weight:600;font-size:12px;">
-              Open Directions
-            </a>
-          </div>
         </div>`
       );
 
@@ -142,9 +153,9 @@ function HospitalMap({
     if (bounds.length > 1) {
       map.fitBounds(bounds, { padding: [36, 36], maxZoom: 15 });
     } else {
-      map.setView([center.lat, center.lon], 13);
+      map.setView([activeOrigin.lat, activeOrigin.lon], 13);
     }
-  }, [center, hospitals, selectedHospitalId, onSelectHospital]);
+  }, [center, livePosition, hospitals, selectedHospitalId, onSelectHospital, youAreHereLabel]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -156,26 +167,49 @@ function HospitalMap({
       const polyline = L.polyline(routeCoords, {
         color: "#0284c7",
         weight: 5,
-        opacity: 0.85,
+        opacity: 0.9,
       });
       polyline.addTo(routeGroup);
       map.fitBounds(polyline.getBounds(), { padding: [44, 44], maxZoom: 16 });
     }
-  }, [routeCoords]);
+  }, [routeCoords, focusTrigger]);
 
   useEffect(() => {
-    if (!selectedHospitalId || !mapRef.current) return;
+    const map = mapRef.current;
+    const stepGroup = stepLayerRef.current;
+    if (!map || !stepGroup) return;
+
+    stepGroup.clearLayers();
+    if (activeStep && Number.isFinite(activeStep.lat) && Number.isFinite(activeStep.lon)) {
+      const stepMarker = L.marker([activeStep.lat, activeStep.lon], {
+        icon: createPinIcon("step", "→"),
+      }).bindPopup(
+        `<div style="min-width:170px;">
+          <strong>${escapeHtml(activeStep.instruction)}</strong>
+          <div style="font-size:12px;color:#475569;margin-top:3px;">
+            ${Math.round(activeStep.distance_m)} m
+          </div>
+        </div>`
+      );
+      stepMarker.addTo(stepGroup);
+      map.setView([activeStep.lat, activeStep.lon], 16, { animate: true });
+      stepMarker.openPopup();
+    }
+  }, [activeStep]);
+
+  useEffect(() => {
+    if (!selectedHospitalId || !mapRef.current || activeStep) return;
     const marker = markerMapRef.current.get(selectedHospitalId);
     if (marker) {
       marker.openPopup();
     }
-  }, [selectedHospitalId]);
+  }, [selectedHospitalId, activeStep]);
 
   return (
     <div
       ref={containerRef}
       className="hospital-leaflet-map"
-      aria-label="Interactive OpenStreetMap showing nearby hospitals and route"
+      aria-label="Interactive OpenStreetMap showing nearby hospitals and turn-by-turn route"
     />
   );
 }
